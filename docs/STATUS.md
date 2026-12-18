@@ -1,6 +1,6 @@
 # STATUS — mymess (messs.online)
 
-Last updated: 14 Dec 2026
+Last updated: 19 Dec 2026
 Rules live in `AGENTS.md`. Design lives in `docs/SPEC.md`. This file is progress only.
 
 ## Project
@@ -23,6 +23,8 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - Blueprint written (14 Dec 2026)
 - `messs.online` bought and active on Cloudflare
 - `messs.online` authenticated in Brevo, sender `noreply@messs.online` verified
+- Public GitHub repo `mymess` created; `AGENTS.md`, `docs/STATUS.md` and `.gitignore` pushed (19 Dec 2026)
+- M0 session (a): backend audit done, `docs/AUDIT.md` committed (19 Dec 2026)
 
 ## Now
 
@@ -30,8 +32,9 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 Source: the old repo `omkarbhandalkar2005-sudo/my_mess` (public). The whole repo is audited, in 2 sessions:
 
-- Session (a): backend (`backend/`)
-- Session (b): frontend (`docs/`)
+- Session (a): backend (`backend/`). DONE, `docs/AUDIT.md` committed (19 Dec 2026)
+- Session (b): frontend (`docs/`). NEXT
+- The old repo is cloned read-only at `C:\my_mess_old` (outside the project folder). Never edit or commit there.
 
 Output: `docs/AUDIT.md` (started in session (a), finished in session (b)) with
 
@@ -45,7 +48,8 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 ## Next
 
 1. Create `docs/SPEC.md` from the blueprint, plus these additions: `users.token_version`, `voided_at` and `voided_by` on money and tiffin tables, an `audit_log` table.
-2. M1 tasks, one per session (small and testable). Decide them after the audit.
+2. After audit session (b): add the "No rule yet" and "Add" items of `docs/AUDIT.md` (M8, M9, M13, M16, M22, M24) to `AGENTS.md`, and to `docs/SPEC.md` where the schema is affected. Extend `.gitignore` with key, certificate and dump patterns (M25).
+3. M1 tasks, one per session (small and testable). Decide them after the audit.
 
 ## Open questions (undecided, decide before the related task)
 
@@ -73,3 +77,4 @@ None yet. The audit (M0) will fill this.
 ## Session log
 
 - 2026-12-14: blueprint written. Nothing else started.
+- 2026-12-19: project folder, git repo and public GitHub repo `mymess` created, docs pushed. Old repo cloned read-only to `C:\my_mess_old`. M0 session (a) done: backend audit in `docs/AUDIT.md` (25 findings). Next: session (b), frontend audit.
