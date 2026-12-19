@@ -10,7 +10,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Milestones
 
-- [ ] M0: audit of the old site (`my_mess`), `docs/AUDIT.md` created
+- [x] M0: audit of the old site (`my_mess`), `docs/AUDIT.md` created
 - [ ] M1: schema, register, OTP, login (both OTP routes working)
 - [ ] M2: mess, join, approval (2 test messes with separate data)
 - [ ] M3: menu, booking, tiffin (full day flow works)
@@ -25,15 +25,20 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - `messs.online` authenticated in Brevo, sender `noreply@messs.online` verified
 - Public GitHub repo `mymess` created; `AGENTS.md`, `docs/STATUS.md` and `.gitignore` pushed (19 Dec 2026)
 - M0 session (a): backend audit done, `docs/AUDIT.md` committed (19 Dec 2026)
+- M0 session (b): frontend audit done, `docs/AUDIT.md` completed and committed. M0 closed (19 Dec 2026)
 
 ## Now
 
-**Task: M0 audit of the old site. Read only, no code changes.**
+**Task: add the rules listed in `docs/AUDIT.md` section 6 to `AGENTS.md`. Docs only, no code changes.**
+
+Scope: backend items M8, M9, M13, M16, M22, M24, M25 and frontend items F3, F6, F8, F9, F11, F12. One Find → Replace on `AGENTS.md` at a time. Done when every item of section 6 has a rule in `AGENTS.md` (or `.gitignore` for M25), the change is committed and pushed, and this file is updated.
+
+M0 is closed (ticked above). Its original description is kept below as a record.
 
 Source: the old repo `omkarbhandalkar2005-sudo/my_mess` (public). The whole repo is audited, in 2 sessions:
 
 - Session (a): backend (`backend/`). DONE, `docs/AUDIT.md` committed (19 Dec 2026)
-- Session (b): frontend (`docs/`). NEXT
+- Session (b): frontend (`docs/`). DONE, `docs/AUDIT.md` completed and committed (19 Dec 2026)
 - The old repo is cloned read-only at `C:\my_mess_old` (outside the project folder). Never edit or commit there.
 
 Output: `docs/AUDIT.md` (started in session (a), finished in session (b)) with
@@ -48,7 +53,7 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 ## Next
 
 1. Create `docs/SPEC.md` from the blueprint, plus these additions: `users.token_version`, `voided_at` and `voided_by` on money and tiffin tables, an `audit_log` table.
-2. After audit session (b): add the "No rule yet" and "Add" items of `docs/AUDIT.md` (M8, M9, M13, M16, M22, M24) to `AGENTS.md`, and to `docs/SPEC.md` where the schema is affected. Extend `.gitignore` with key, certificate and dump patterns (M25).
+2. Add the schema-affecting items of `docs/AUDIT.md` section 6 to `docs/SPEC.md` (M8 booking status and transitions, M24 reminder log table). Decide the open questions below before the related part of `SPEC.md` is written.
 3. M1 tasks, one per session (small and testable). Decide them after the audit.
 
 ## Open questions (undecided, decide before the related task)
@@ -72,9 +77,10 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 
 ## Known issues
 
-None yet. The audit (M0) will fill this.
+No v2 code exists yet, so there are no v2 issues. The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings M1-M25, 15 frontend findings F1-F15). They are the checklist for v2.
 
 ## Session log
 
 - 2026-12-14: blueprint written. Nothing else started.
 - 2026-12-19: project folder, git repo and public GitHub repo `mymess` created, docs pushed. Old repo cloned read-only to `C:\my_mess_old`. M0 session (a) done: backend audit in `docs/AUDIT.md` (25 findings). Next: session (b), frontend audit.
+- 2026-12-19: M0 session (b) done: frontend audit added to `docs/AUDIT.md` (15 findings, F1-F15). M0 closed. Next: add the rules from `docs/AUDIT.md` section 6 to `AGENTS.md`.
