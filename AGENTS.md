@@ -39,6 +39,10 @@ Roles: `platform_admin`, `mess_owner`, `customer`.
 - Never hard-delete money or tiffin records. Void them (`voided_at`, `voided_by`) and keep history. Important changes go into an audit log.
 - Never build SQL by string concatenation. Use `?` placeholders only.
 - Do not leak internal errors to the client. Log details on the server, return a short message.
+- Every status field has an explicit allowed-transitions table (for example booking: `pending` → `approved` or `rejected`; `approved` → `cancelled`). The server reads the current status and rejects any other change. Cancelling an approved booking voids its tiffin entry in the same transaction.
+- Normalise email once, in the `zod` schema (trim, lowercase). Store and look up the validated value, never the raw input. Handle duplicate-key errors (`ER_DUP_ENTRY`) as a clean 409, not a 500.
+- One global error handler and one 404 handler. Log `unhandledRejection` and `uncaughtException` with details and let the process exit (Render restarts it). Routes never send raw errors.
+- Scheduled jobs (cron endpoints) are idempotent: record every send in a log table with a UNIQUE key (customer, reminder type, period), so a repeated or retried call sends nothing twice. Protect the endpoint with a secret header compared with `timingSafeEqual`.
 
 ## 5. Money and billing rules
 
@@ -61,14 +65,23 @@ Roles: `platform_admin`, `mess_owner`, `customer`.
 - The repo is public. Secrets come only from `process.env`, with no fallback or default values in code. No real user data anywhere in the repo (seed data, tests, screenshots, logs).
 - Never commit `.env`, keys or secrets. Never print secrets or OTPs in logs.
 - `helmet` and rate limiting are on from the first endpoint, not added later.
+- At startup, validate every required environment variable with `zod`. If one is missing or malformed, log its name (never its value) and exit. The server never runs half-configured and never falls back to a default secret.
+- Public auth routes (login, OTP send, forgot password) give the same response and take about the same time for known and unknown accounts (for an unknown email run a dummy bcrypt compare). Never reveal whether an email or phone is registered.
+- `.gitignore` covers `.env*`, private keys and certificates (`*.pem`, `*.key`, `*.crt`), service-account JSON files and database dumps before the first code commit. Migration SQL files are committed; dumps and backups are not.
 
 ## 7. Frontend rules
 
 - The frontend trusts only the server (`GET /auth/me`) for who the user is and what role they have. `localStorage` holds only the JWT and nothing else: no role, customer id, mess id or profile data, and none of them is used for access decisions.
 - Use one shared `api.js` wrapper for all requests. Do not monkey-patch `window.fetch`.
+- `api.js` checks `res.ok` and returns `{ ok, data, error }`. Every screen shows errors the same way. Success is decided by the HTTP status or an `ok` field, never by searching the message text, and a failed request is never shown as success.
+- Every button that changes data is disabled while its request is open (add, approve, reject, book, pay, delete, save).
 - No inline `onclick=` attributes. Use `addEventListener`.
+- No inline `<script>` blocks either. Send a strict Content-Security-Policy header from Cloudflare Pages (`_headers` file) that allows only our own scripts and the few third-party hosts we need. The API base URL lives in one config file, not in each page.
 - Prefer `textContent`. If `innerHTML` is unavoidable, escape every dynamic value.
 - Service worker uses a versioned cache from day one. Keep one version constant, do not bump `?v=` by hand in every HTML file.
+- `site.webmanifest` matches the dark theme (`theme_color` and `background_color` `#0a0a0a`), sets `start_url` and `scope`, and has icons with purpose `any` as well as `maskable`. Keep favicons and icons small.
+- Logout calls the server to bump `token_version`, unsubscribes the device from push, and then clears the JWT. A shared phone must not keep receiving the previous user's notifications.
+- Dates travel as `YYYY-MM-DD` strings. The server decides what "today" and "this month" are (IST). The browser never passes a date string through `new Date()` for display; format the string directly. The device clock and timezone are never used for billing dates.
 
 ## 8. Testing
 
