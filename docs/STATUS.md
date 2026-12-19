@@ -1,6 +1,6 @@
 # STATUS — mymess (messs.online)
 
-Last updated: 19 Dec 2026
+Last updated: 20 Dec 2026
 Rules live in `AGENTS.md`. Design lives in `docs/SPEC.md`. This file is progress only.
 
 ## Project
@@ -26,12 +26,13 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - Public GitHub repo `mymess` created; `AGENTS.md`, `docs/STATUS.md` and `.gitignore` pushed (19 Dec 2026)
 - M0 session (a): backend audit done, `docs/AUDIT.md` committed (19 Dec 2026)
 - M0 session (b): frontend audit done, `docs/AUDIT.md` completed and committed. M0 closed (19 Dec 2026)
+- Audit rules added to `AGENTS.md` (sections 4, 6 and 7, 13 new rules) and `.gitignore` extended with key, certificate and dump patterns, committed and pushed (20 Dec 2026)
 
 ## Now
 
-**Task: add the rules listed in `docs/AUDIT.md` section 6 to `AGENTS.md`. Docs only, no code changes.**
+**Task: decide the open questions below, one at a time, and record each answer under "Decisions". No code and no `docs/SPEC.md` yet.**
 
-Scope: backend items M8, M9, M13, M16, M22, M24, M25 and frontend items F3, F6, F8, F9, F11, F12. One Find → Replace on `AGENTS.md` at a time. Done when every item of section 6 has a rule in `AGENTS.md` (or `.gitignore` for M25), the change is committed and pushed, and this file is updated.
+Scope: the five items under "Open questions" below (membership leaving and mid-month fee, unclaimed customers, import of the 26 Bhandalkar Mess customers, monthly package billing, split of M6). Each answer is added under "Decisions" and its question is removed from "Open questions". Done when all five are answered, the change is committed and pushed, and this file is updated.
 
 M0 is closed (ticked above). Its original description is kept below as a record.
 
@@ -84,3 +85,4 @@ No v2 code exists yet, so there are no v2 issues. The problems of the old site a
 - 2026-12-14: blueprint written. Nothing else started.
 - 2026-12-19: project folder, git repo and public GitHub repo `mymess` created, docs pushed. Old repo cloned read-only to `C:\my_mess_old`. M0 session (a) done: backend audit in `docs/AUDIT.md` (25 findings). Next: session (b), frontend audit.
 - 2026-12-19: M0 session (b) done: frontend audit added to `docs/AUDIT.md` (15 findings, F1-F15). M0 closed. Next: add the rules from `docs/AUDIT.md` section 6 to `AGENTS.md`.
+- 2026-12-20: audit rules (13) added to `AGENTS.md` and `.gitignore` extended; `docs/AUDIT.md` section 6 is fully applied. Next: decide the five open questions one at a time, then write `docs/SPEC.md`.
