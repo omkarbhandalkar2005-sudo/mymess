@@ -16,7 +16,8 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - [ ] M3: menu, booking, tiffin (full day flow works)
 - [ ] M4: ledger, manual payment (tests pass, 2-3 real customers checked)
 - [ ] M5: Cashfree direct (one sandbox payment recorded exactly once)
-- [ ] M6: push, reminders, admin, legal pages (ready to go live)
+- [ ] M6a: push notifications and reminders
+- [ ] M6b: admin panel and legal pages (ready to go live)
 
 ## Done
 
@@ -32,7 +33,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **Task: decide the open questions below, one at a time, and record each answer under "Decisions". No code and no `docs/SPEC.md` yet.**
 
-Scope: the three items left under "Open questions" below (leaving with a balance that will not be paid or refunded and owner removal, split of M6, plan change and extras pricing). Each answer is added under "Decisions" and its question is removed from "Open questions". Done when all three are answered, the change is committed and pushed, and this file is updated.
+Scope: the two items left under "Open questions" below (advance left over when a customer wants to leave, plan change and extras pricing). Both must be decided before the ledger task, so they do not block `docs/SPEC.md`. Each answer is added under "Decisions" and its question is removed from "Open questions". Done when both are answered, the change is committed and pushed, and this file is updated.
 
 M0 is closed (ticked above). Its original description is kept below as a record.
 
@@ -59,8 +60,7 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 
 ## Open questions (undecided, decide before the related task)
 
-- Leaving with a balance that will not be paid or refunded, and owner removal: leaving needs a zero balance (see Decisions). Still to decide: should the owner have a write-off / refund adjustment entry (void-able, audit-logged) to bring such a balance to zero, and can an owner remove a customer who still has a non-zero balance?
-- M6 is heavy, possibly split into push/reminders and admin/legal pages.
+- Advance left over when a customer wants to leave: there is no write-off or refund entry, and nobody can leave or be removed with a non-zero balance (see Decisions), so a customer who still has an advance cannot reach zero by paying. Still to decide: how an advance is cleared (for example the customer takes more tiffin until it is used up, or leaving is allowed while an advance remains and the owner returns it outside the app).
 - Plan change and extras pricing: each owner creates plans for their mess and a customer picks one in the join request (see Decisions). Still to decide: can a customer's plan be changed in the middle of a month (by the customer or the owner, and how is that month split), and do extras keep two prices (taken with a tiffin and taken alone) as on the old site. Decide before the ledger task.
 
 ## Decisions
@@ -83,6 +83,8 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 - Plans (20 Dec 2026): each owner creates plans for their mess. There are two kinds: monthly-fixed (for example 3000 a month) and per-tiffin / daily (for example 70 a tiffin). A customer picks one plan when sending the join request, and the owner approves or rejects the request. The plan belongs to the membership, so the same customer can have a different plan in each mess.
 - Monthly-fixed plan (20 Dec 2026): the customer sees the fixed monthly amount the owner set. Tiffin entries are recorded the same way as on the old site but are not priced. Extras (chapati, bhakari, etc.) are always billed on top at the owner's rates. A day without a tiffin never reduces the fixed amount.
 - Per-tiffin plan (20 Dec 2026): the owner sets a rate for each item. Every tiffin entry stores its own amount at the time of entry. Extras (chapati, bhakari, etc.) are billed on top at the owner's rates. A day without a tiffin has no entry and therefore no charge. Bill = tiffin entries + extras.
+- No write-off or refund entries (20 Dec 2026): a customer must pay the whole pending balance before leaving a mess, and an owner cannot remove a customer who has a non-zero balance. The ledger has no adjustment entry that forgives or returns money. How a leftover advance is cleared is still open (see Open questions).
+- M6 is split into two milestones (20 Dec 2026): M6a is push notifications and reminders, M6b is admin panel and legal pages. The legal pages are static and may be pulled forward if the payment gateway needs them before M5.
 
 ## Known issues
 
