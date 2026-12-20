@@ -32,7 +32,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **Task: decide the open questions below, one at a time, and record each answer under "Decisions". No code and no `docs/SPEC.md` yet.**
 
-Scope: the five items under "Open questions" below (membership leaving and mid-month fee, unclaimed customers, import of the 26 Bhandalkar Mess customers, monthly package billing, split of M6). Each answer is added under "Decisions" and its question is removed from "Open questions". Done when all five are answered, the change is committed and pushed, and this file is updated.
+Scope: the three items left under "Open questions" below (leaving with a balance that will not be paid or refunded and owner removal, split of M6, monthly package billing on top of tiffin and extras). Each answer is added under "Decisions" and its question is removed from "Open questions". Done when all three are answered, the change is committed and pushed, and this file is updated.
 
 M0 is closed (ticked above). Its original description is kept below as a record.
 
@@ -59,9 +59,7 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 
 ## Open questions (undecided, decide before the related task)
 
-- Membership leaving: what happens when a customer leaves or an owner removes them, and how the monthly package fee is charged for a mid-month join or leave.
-- Unclaimed customers: what happens when the phone is already registered, when two owners add the same phone, and what protects against a wrong phone number.
-- Importing the 26 Bhandalkar Mess customers from the old site: when and how.
+- Leaving with a balance that will not be paid or refunded, and owner removal: leaving needs a zero balance (see Decisions). Still to decide: should the owner have a write-off / refund adjustment entry (void-able, audit-logged) to bring such a balance to zero, and can an owner remove a customer who still has a non-zero balance?
 - M6 is heavy, possibly split into push/reminders and admin/legal pages.
 - Monthly package members: whether tiffin entries and extras (chapati, bhakari) are billed on top of the monthly fee. Decide before the ledger task.
 
@@ -75,6 +73,13 @@ Done when: `docs/AUDIT.md` is committed, every claim in it points to a file and 
 - JWT carries user id and `token_version`. A password reset bumps `users.token_version`.
 - Money and tiffin records are never hard-deleted (void them). An audit log is kept.
 - Backend runs locally with a gitignored `.env` and a separate dev database.
+- Mid-month leave (20 Dec 2026): when a monthly-package customer leaves mid-month, the owner decides that month's fee each time. The owner enters the amount, the server stores it frozen on the membership billing record and writes an audit log entry.
+- Mid-month join (20 Dec 2026): the first month is charged pro-rata by days: monthly fee × days remaining (including the join day) ÷ days in that month, rounded to 2 decimals, computed on the server in IST and stored frozen.
+- Leaving needs a zero balance (20 Dec 2026): a customer can leave a mess only when the computed balance (pending and advance) is zero. Schema details (status values, `left_at`) are decided in `docs/SPEC.md`.
+- Customers join by request (20 Dec 2026): an owner cannot add customers. A customer finds a mess and sends a join request, and the owner approves or rejects it. There are no unclaimed customer rows and no claim flow. The customer's phone is verified by the customer through Firebase OTP, never typed in by an owner.
+- Finding a mess (20 Dec 2026): after a mess is registered it gets a unique code and a QR. A customer finds the mess by searching its name or code, or by scanning the QR, and sends a join request. Code format and permanence are decided in `docs/SPEC.md`.
+- One customer, many messes (20 Dec 2026): one customer account (one phone) can be a member of several messes, with a separate membership and a separate balance in each.
+- No data from the old site (20 Dec 2026): nothing is imported from mymes.online. The old site keeps running unchanged because the family uses it, and the new platform starts with an empty database. No migration script is needed.
 
 ## Known issues
 
