@@ -30,7 +30,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation): Sessions 1 and 2 done. Next: Session 3 (`009_app_backend_role.sql`).**
+**M1 (Auth and backend foundation): Sessions 1-3 done (009 applied to mymess-dev, verify_009 passed). Next: Session 4 (backend skeleton).**
 
 ## Next
 
