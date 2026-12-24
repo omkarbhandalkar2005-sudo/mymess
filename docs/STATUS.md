@@ -30,7 +30,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation): plan approved. Current: Session 1 (docs).**
+**M1 (Auth and backend foundation): Sessions 1 and 2 done. Next: Session 3 (`009_app_backend_role.sql`).**
 
 ## Next
 
@@ -53,6 +53,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 3. Extras dual pricing (with tiffin vs standalone).
 4. Customer exit with non-zero balance / leftover advance reconciliation (how to stop future Monthly-Fixed renewals for unpaid inactive customers, and refund/advance return policy).
 5. Ownership recovery proof criteria.
+6. OTP verify attempts: accept the Supabase per-IP limit, or find another way to enforce 5 attempts (decide before public launch).
 
 ## Decisions
 

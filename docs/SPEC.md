@@ -39,6 +39,9 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - OTP expiry 5 minutes, resend cooldown 60 seconds, maximum 5 verify attempts.
 - Per-phone and per-IP rate limits, Cloudflare Turnstile CAPTCHA, daily SMS spend cap.
 - How each limit is enforced (Supabase setting, hook or backend) must be verified before the auth task.
+- Checked on mymess-dev (25 Dec 2026): OTP expiry 300 s and access token 900 s are Supabase settings; tokens are signed with ES256. Per-IP limits are 30 requests per 5 minutes for OTP requests and for verification. The project SMS limit is 30 per hour, which is not a daily spend cap.
+- Not confirmed: the 60 s SMS resend cooldown (an immediate resend was blocked, but no reason was returned).
+- Gap: no setting was found for 5 verify attempts per OTP. A backend-only limit would not cover clients calling Supabase Auth directly.
 - M1 costs nothing: development uses Supabase Auth test phone numbers. No real SMS is sent.
 - The Send SMS Hook verifies the request signature and calls a provider adapter, so that a DLT provider (MSG91 or 2Factor) can be added before public launch without changing auth.
 - A fake adapter is allowed in development only. In production the hook fails closed until a real provider is configured. OTPs are never logged.
