@@ -1,0 +1,73 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn, spawnSync } = require('node:child_process');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const server = path.join(__dirname, '..', 'server.js');
+// Run from an empty folder so a local .env cannot affect the test.
+const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mymess-'));
+const good = {
+  NODE_ENV: 'test',
+  PORT: '0',
+  CORS_ORIGINS: 'http://allowed.test',
+  TRUST_PROXY: '0',
+};
+const base = { ...process.env };
+for (const name of Object.keys(good)) delete base[name];
+
+const run = (vars) =>
+  spawnSync(process.execPath, [server], { cwd, env: { ...base, ...vars }, encoding: 'utf8', timeout: 5000 });
+
+test('missing env exits non-zero and names the variables', () => {
+  const r = run({});
+  assert.equal(r.status, 1);
+  for (const name of Object.keys(good)) assert.match(r.stderr, new RegExp(name));
+});
+
+test('wildcard CORS origin is refused', () => {
+  const r = run({ ...good, CORS_ORIGINS: '*' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /CORS_ORIGINS/);
+});
+
+test('health, 404, CORS, body errors and rate limit', async (t) => {
+  const child = spawn(process.execPath, [server], { cwd, env: { ...base, ...good } });
+  t.after(() => child.kill());
+  const port = await new Promise((resolve, reject) => {
+    child.stdout.on('data', (d) => {
+      const m = /port (\d+)/.exec(d);
+      if (m) resolve(m[1]);
+    });
+    child.on('exit', () => reject(new Error('server exited')));
+  });
+  const url = `http://127.0.0.1:${port}`;
+
+  let res = await fetch(`${url}/health`, { headers: { Origin: 'http://allowed.test' } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { status: 'ok' });
+  assert.equal(res.headers.get('access-control-allow-origin'), 'http://allowed.test');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+
+  res = await fetch(`${url}/health`, { headers: { Origin: 'http://evil.test' } });
+  assert.equal(res.headers.get('access-control-allow-origin'), null);
+
+  res = await fetch(`${url}/nope`);
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: 'not_found' });
+
+  const post = (body) =>
+    fetch(`${url}/health`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+  res = await post('{bad');
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: 'bad_request' });
+  res = await post(JSON.stringify({ x: 'a'.repeat(20_000) }));
+  assert.equal(res.status, 413);
+
+  let limited = false;
+  for (let i = 0; i < 110 && !limited; i++) limited = (await fetch(`${url}/health`)).status === 429;
+  assert.ok(limited);
+});
