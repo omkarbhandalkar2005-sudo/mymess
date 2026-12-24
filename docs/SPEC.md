@@ -1,0 +1,132 @@
+# SPEC — My Mess V2 (messs.online)
+
+Design reference. Rules are in `AGENTS.md`, progress is in `docs/STATUS.md`.
+This file describes approved design. No application code or migrations exist yet.
+
+## ADR-001: Identity and relationships
+
+- One global `app.user_profiles` row per Supabase Auth user. It is created by a minimal, idempotent `AFTER INSERT` trigger on `auth.users`.
+- `app.platform_admins` is a separate privileged store.
+- `app.mess_staff` links a user to a mess. V1 has the `owner` role only. Rows carry a soft status and keep history.
+- `app.memberships` is the customer relationship. Statuses: `pending`, `active`, `left`, `closed`.
+- The same user can own one mess and be a customer of another.
+- Accounts are never merged silently. Phone conflicts and recovery need a safe, explicit process.
+- Replacing an owner revokes the old owner's access immediately.
+
+## ADR-002: Multiple messes and tenancy
+
+- One owner can have several messes. Default soft limit: 5 active messes, configured in `app.owner_mess_limits`. Archived messes are not counted.
+- Mess creation takes a lock that also works for an owner who has no limit row yet.
+- Tenants are strictly isolated. V1 has no shared plans, shared analytics or transfers between messes.
+- Archive is soft. It closes pending requests (`cancelled`, reason `mess_archived`), stops future renewals and new tiffins, and preserves history.
+- SaaS subscription is per mess. Its payment integration is outside V1.
+
+## ADR-003: Owner as customer
+
+- An owner cannot request customer membership in the same `mess_id` they own. This is enforced on the server.
+- UI message: "Aap is mess ke owner hain. Owner dashboard use karein."
+- An owner can join other messes.
+- The schema stays decoupled so that V2 can add staff meal tracking.
+
+## ADR-004: Authentication
+
+- Supabase Auth.
+- Customers and owners: phone OTP through a custom Send SMS Hook with an Indian DLT-compliant provider.
+- Customers: verified email is optional.
+- Owners: a verified email is required before the first public publish of a mess.
+- `platform_admin`: email, password and mandatory TOTP MFA.
+- Access token lifetime: 15 minutes. Every protected request is also authorized against the database.
+- OTP expiry 5 minutes, resend cooldown 60 seconds, maximum 5 verify attempts.
+- Per-phone and per-IP rate limits, Cloudflare Turnstile CAPTCHA, daily SMS spend cap.
+- How each limit is enforced (Supabase setting, hook or backend) must be verified before the auth task.
+
+## ADR-005: Data platform
+
+- Supabase PostgreSQL in `ap-south-1` (Mumbai), with a production tier that does not pause, and connection pooling.
+- Application tables are in the `app` schema. Internal helpers are in a `private` schema that is never exposed.
+- RLS is enabled and tested as defense in depth. Backend authorization stays primary.
+- Backups are verified before the production launch.
+- Money is integer paise (`BIGINT`). Business dates are in IST (`Asia/Kolkata`). Timestamps are stored in UTC.
+- `public_mess_catalog` is a whitelisted, read-only discovery surface for published, non-archived messes.
+- A mess has a unique code and QR. Customers find it by name, code or QR. The code format is not specified yet.
+
+## ADR-006: Plans, subscriptions and pricing
+
+### Structure
+
+- Plan types: `monthly_fixed`, `per_tiffin`. Each owner sets their own plans and prices. There are no platform default prices.
+- `plans` → immutable `plan_revisions` → `plan_meal_slots` (`breakfast`, `lunch`, `dinner`).
+- A membership can hold several `plan_subscriptions` at once if their meal slots do not overlap.
+- `plan_subscription_slots` enforces this with composite foreign keys (including `plan_revision_id`) and a partial unique index on active `(membership_id, meal_slot_id)`.
+
+### Join requests
+
+- One plan per `join_requests` row. Statuses: `pending`, `approved`, `rejected`, `cancelled`, `expired`.
+- A request stores the original revision and price. Normal expiry: 7 days.
+- Price increase before approval, one of:
+  - a revised offer, with a 48-hour acceptance window and explicit customer acceptance; or
+  - an individual owner override that does not change the public plan.
+- Price decrease: applied automatically, with a notification.
+- Deactivating a plan blocks new approvals. It does not end active memberships.
+
+### Active members
+
+- Future price changes are recorded in append-only `plan_subscription_price_versions`.
+- Monthly-Fixed: from the next billing cycle. Per-Tiffin: for new entries.
+- Monthly-Fixed join: pro-rata from the approval day (inclusive, IST), method `daily_prorata`, rounding `half_up` to the nearest paise. Inputs are saved in `charge_details`.
+- Mid-month leave: the owner sets the final monthly fee by hand. It is frozen and audited.
+- A customer cannot normally leave with an outstanding balance.
+- Monthly-Fixed: tiffin entries are recorded but not priced. A day without a tiffin does not reduce the fee.
+- Extras come from a separate per-mess list and are billed on top, at the owner's rates.
+
+## Ledger and payments
+
+- `ledger_entries` is immutable. Types:
+  - `monthly_charge`
+  - `tiffin_charge` (at most one base charge per subscription, IST date and slot)
+  - `additional_tiffin_charge`
+  - `tiffin_charge_correction` (linked by `corrects_ledger_entry_id`)
+  - `extra_charge`
+  - `charge_reversal` (never targets another `charge_reversal`)
+- Separate tables: `payments`, `payment_allocations`, `allocation_reversals`, `payment_refunds`, `payment_refund_events`.
+- Balance is always derived. It is never stored.
+- Allocation is FIFO within `(mess_id, membership_id)`, oldest unpaid `(created_at, id)` first. Extra money stays as credit.
+- `payment_refunds`: `(provider, provider_refund_id)` is unique. A pending refund reserves available credit. Accounting statements show only `succeeded` refunds. Money already allocated needs an explicit reversal before it is refunded.
+- `payment_refund_events` are deduplicated by provider event ID.
+- Lock order: `memberships` → `payments` (ascending) → `ledger_entries` (ascending) → allocations and refunds.
+- Payments go through Cashfree direct (M5). Manual recording works without it.
+
+## Governance
+
+- `audit_events`: append-only, redacted, `mess_id` is null for platform events.
+- `idempotency_records`: unique on `(scope_type, scope_id, operation, idempotency_key)`.
+
+## Booking and reminders
+
+- Booking transitions: `pending` → `approved` or `rejected`; `approved` → `cancelled`. Cancelling an approved booking reverses its charge, if one exists, in the same transaction.
+- A reminder log with a unique key (customer, reminder type, period) prevents duplicate sends.
+
+## Migration plan
+
+- Files `001` to `008` in `supabase/migrations/`. Each table ships with its own primary key, foreign keys, composite foreign keys, checks and indexes.
+- `008` holds only cross-table triggers and immutability guards.
+- Tests live in `tests/`, never in a production migration.
+
+### Fixes required in the DDL task
+
+- `UNIQUE (id, membership_id, mess_id, plan_id)` on `plan_subscriptions`.
+- Lock for `owner_mess_limits` that works before the row exists.
+- `provider` column on `payment_refunds`, and deduplication on `payment_refund_events`.
+- Lifecycle checks: `plan_subscriptions.ended_at`, `memberships.joined_at`, `messes.published_at`.
+- Unused columns are NULL on `extra_charge`.
+- `charge_reversal` cannot target another `charge_reversal`.
+
+## Not specified yet (do not assume)
+
+Resolve each one before the task that needs it.
+
+- Regular Monthly-Fixed billing: in advance or in arrears.
+- Which events move a membership to `closed`.
+- How a wrong monthly charge is re-entered correctly.
+- The table for unpriced Monthly-Fixed tiffin entries.
+- Notification channel and delivery proof for price changes.
