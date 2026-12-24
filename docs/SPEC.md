@@ -78,6 +78,8 @@ This file describes approved design. No application code or migrations exist yet
 - A customer cannot normally leave with an outstanding balance.
 - Monthly-Fixed: tiffin entries are recorded but not priced. A day without a tiffin does not reduce the fee.
 - Extras come from a separate per-mess list and are billed on top, at the owner's rates.
+- Monthly-Fixed billing is in advance, posted on the 1st (IST).
+- A reduced final fee on mid-month leave is a reversal of the original charge plus a new frozen monthly_charge linked by replaces_ledger_entry_id. Originals are never updated.
 
 ## Ledger and payments
 
@@ -95,6 +97,7 @@ This file describes approved design. No application code or migrations exist yet
 - `payment_refund_events` are deduplicated by provider event ID.
 - Lock order: `memberships` → `payments` (ascending) → `ledger_entries` (ascending) → allocations and refunds.
 - Payments go through Cashfree direct (M5). Manual recording works without it.
+- The one-charge-per-period and one-base-tiffin-per-slot rules apply to original charges. A replacement is allowed only for a reversed charge.
 
 ## Governance
 
@@ -125,7 +128,6 @@ This file describes approved design. No application code or migrations exist yet
 
 Resolve each one before the task that needs it.
 
-- Regular Monthly-Fixed billing: in advance or in arrears.
 - Which events move a membership to `closed`.
 - How a wrong monthly charge is re-entered correctly.
 - The table for unpriced Monthly-Fixed tiffin entries.

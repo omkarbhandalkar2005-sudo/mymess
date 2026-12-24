@@ -78,3 +78,11 @@ No v2 code exists yet, so there are no v2 issues. The problems of the old site a
 - 2026-12-19: M0 session (b) done: frontend audit added to `docs/AUDIT.md` (15 findings, F1-F15). M0 closed. Next: add the rules from `docs/AUDIT.md` section 6 to `AGENTS.md`.
 - 2026-12-20: audit rules (13) added to `AGENTS.md` and `.gitignore` extended; `docs/AUDIT.md` section 6 is fully applied. Next: decide the five open questions one at a time, then write `docs/SPEC.md`.
 - 2026-12-24: docs aligned to the V2 Supabase PostgreSQL architecture (`docs/SPEC.md` created, `AGENTS.md` and `docs/STATUS.md` updated). Next: Task 2, migrations 001–008.
+
+## Task 2: SQL migrations (001-008) - applied to mymess-dev
+- 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
+- Not yet tested: the plan revision mismatch check (008) and refund event deduplication (005).
+- Decided: Monthly-Fixed billing is in advance (1st of month, IST).
+- Added ledger_entries.replaces_ledger_entry_id for re-entry after a reversal.
+- Extras catalogue has no price column until the dual-pricing question is decided (before M3).
+- Pending tests: tenant isolation, concurrency, FIFO, refunds (see tests/README.md).
