@@ -1,7 +1,7 @@
 # SPEC — My Mess V2 (messs.online)
 
 Design reference. Rules are in `AGENTS.md`, progress is in `docs/STATUS.md`.
-This file describes approved design. No application code or migrations exist yet.
+This file describes approved design. Migrations 001-008 exist; no application code exists yet.
 
 ## ADR-001: Identity and relationships
 
@@ -39,12 +39,21 @@ This file describes approved design. No application code or migrations exist yet
 - OTP expiry 5 minutes, resend cooldown 60 seconds, maximum 5 verify attempts.
 - Per-phone and per-IP rate limits, Cloudflare Turnstile CAPTCHA, daily SMS spend cap.
 - How each limit is enforced (Supabase setting, hook or backend) must be verified before the auth task.
+- M1 costs nothing: development uses Supabase Auth test phone numbers. No real SMS is sent.
+- The Send SMS Hook verifies the request signature and calls a provider adapter, so that a DLT provider (MSG91 or 2Factor) can be added before public launch without changing auth.
+- A fake adapter is allowed in development only. In production the hook fails closed until a real provider is configured. OTPs are never logged.
+- Before public launch: real provider, daily SMS spend cap, per-phone and per-IP limits, Turnstile.
 
 ## ADR-005: Data platform
 
 - Supabase PostgreSQL in `ap-south-1` (Mumbai), with a production tier that does not pause, and connection pooling.
 - Application tables are in the `app` schema. Internal helpers are in a `private` schema that is never exposed.
 - RLS is enabled and tested as defense in depth. Backend authorization stays primary.
+- API routes connect as `app_backend`, never as `postgres` or with the service-role key.
+- `app_backend`: NOSUPERUSER, NOBYPASSRLS, NOCREATEDB, NOCREATEROLE, NOINHERIT. No DDL, DELETE or TRUNCATE. Grants are minimal and added per milestone. Its password is set by hand and never committed.
+- Each request runs in one transaction that sets `app.user_id` with `set_config(..., true)` from the verified JWT `sub`. A missing or empty value matches no rows.
+- Tenant context (`app.mess_id`) is added in M2, only after a server-side relationship check.
+- M1 access: SELECT on own rows of `user_profiles`, `platform_admins`, `mess_staff` and `memberships`; SELECT on `messes` where the user is owner or member; UPDATE of `user_profiles.display_name` on the own row.
 - Backups are verified before the production launch.
 - Money is integer paise (`BIGINT`). Business dates are in IST (`Asia/Kolkata`). Timestamps are stored in UTC.
 - `public_mess_catalog` is a whitelisted, read-only discovery surface for published, non-archived messes.
@@ -113,6 +122,8 @@ This file describes approved design. No application code or migrations exist yet
 
 - Files `001` to `008` in `supabase/migrations/`. Each table ships with its own primary key, foreign keys, composite foreign keys, checks and indexes.
 - `008` holds only cross-table triggers and immutability guards.
+- `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
+- M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task

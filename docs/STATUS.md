@@ -1,6 +1,6 @@
 # STATUS — mymess (messs.online)
 
-Last updated: 24 Dec 2026
+Last updated: 25 Dec 2026
 Rules live in `AGENTS.md`. Design lives in `docs/SPEC.md`. This file is progress only.
 
 ## Project
@@ -30,13 +30,21 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**Task 1: Docs aligned to V2 Supabase PostgreSQL architecture; next is Task 2: Migrations 001–008 DDL**
+**M1 (Auth and backend foundation): plan approved. Current: Session 1 (docs).**
 
 ## Next
 
-1. Task 2: migrations `001`–`008` DDL, following `docs/SPEC.md`.
-2. Review the DDL and test it on a separate dev database.
-3. M1 tasks, one per session (small and testable).
+1. M1 sessions, one at a time:
+   1. Docs: role, request context, SMS adapter, plan.
+   2. Supabase dashboard: phone auth, test numbers, OTP 5 min, resend 60 s, token 15 min, signing keys; record where each limit is enforced.
+   3. `009_app_backend_role.sql` and `tests/verify_009.sql`.
+   4. Backend skeleton: env validation, helmet, rate limit, error and 404 handlers, `/health`.
+   5. DB layer: connect as `app_backend` through the pooler; `withUserContext()`; no context leaks between requests.
+   6. Auth middleware: JWT signature, issuer, audience and expiry.
+   7. `GET /auth/me` and profile update, with user isolation tests.
+   8. Send SMS Hook: signature check, provider adapter, fake adapter, tested with locally signed requests.
+   9. End-to-end negative tests; close M1.
+2. Before M2 grants writes to `app_backend`: convert the `008` guard triggers (SECURITY DEFINER, empty `search_path`, REVOKE ALL FROM PUBLIC). See `docs/SPEC.md`, Migration plan.
 
 ## Open questions (undecided, do not assume a default)
 
@@ -49,6 +57,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 ## Decisions
 
 - Repo is public, named `mymess`. No secrets and no real user data in it.
+- M1 (25 Dec 2026): zero cost, with test phone numbers and an SMS provider adapter. API routes use a least-privilege `app_backend` role.
 - Workflow (24 Dec 2026): ChatGPT for architecture, decisions and review; Claude for inspection, review and code suggestions; Antigravity applies approved changes. One session, one task.
 - New files are given in full. Existing files use one Find → Replace at a time, or a clearly labeled complete file if changes are fragmented. Test steps come before each commit.
 - Backend runs locally with a gitignored `.env` and a separate dev database.
