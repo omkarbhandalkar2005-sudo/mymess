@@ -12,8 +12,8 @@ const noQuery = z.strictObject({});
 const noBody = z.strictObject({}).optional();
 const uuid = z.guid();
 
-const createBody = z.strictObject({
-  name: messBody.shape.name, // same rule as a mess name
+// Everything a revision holds. An edit replaces all of it: there are no partial updates.
+const revisionBody = z.strictObject({
   planType: z.enum(['monthly_fixed', 'per_tiffin']),
   pricePaise: z.int().min(1).max(MAX_PRICE_PAISE),
   mealSlots: z
@@ -22,8 +22,9 @@ const createBody = z.strictObject({
     .max(3)
     .refine((slots) => new Set(slots).size === slots.length),
 });
+const createBody = revisionBody.extend({ name: messBody.shape.name }); // same rule as a mess name
 
-// SQLSTATEs raised by 012 and the 010 guards.
+// SQLSTATEs raised by 012-014 and the 010 guards.
 const COMMON_ERRORS = {
   P0002: [404, 'not_found'],
   MM002: [409, 'mess_archived'],
@@ -35,6 +36,14 @@ const PUBLISH_ERRORS = {
   ...COMMON_ERRORS,
   MM003: [409, 'revision_superseded'],
   23514: [409, 'revision_has_no_meal_slots'],
+};
+// Draft edit and new revision answer "no user" with 401, unlike the two routes above.
+const DRAFT_ERRORS = { ...COMMON_ERRORS, 28000: [401, 'unauthorized'] };
+const UPDATE_ERRORS = { ...DRAFT_ERRORS, MM004: [409, 'revision_already_published'] };
+const NEW_REVISION_ERRORS = {
+  ...DRAFT_ERRORS,
+  MM001: [409, 'idempotency_key_conflict'],
+  MM005: [409, 'plan_has_draft_revision'],
 };
 
 // PostgreSQL BIGINT arrives as a string from a column and as a number inside jsonb.
@@ -90,12 +99,16 @@ function createPlanController(withUserContext) {
   const notFound = (res) => res.status(404).json({ error: 'not_found' });
   const badRequest = (res) => res.status(400).json({ error: 'bad_request' });
 
+  // A repeated header would be joined into one value, so require exactly one.
+  function readKey(req) {
+    const keys = req.headersDistinct['idempotency-key'] || [];
+    return idempotencyKey.safeParse(keys.length === 1 ? keys[0] : undefined);
+  }
+
   async function createPlan(req, res) {
     if (!validIds(req)) return notFound(res);
     const body = createBody.safeParse(req.body);
-    // A repeated header would be joined into one value, so require exactly one.
-    const keys = req.headersDistinct['idempotency-key'] || [];
-    const key = idempotencyKey.safeParse(keys.length === 1 ? keys[0] : undefined);
+    const key = readKey(req);
     if (!body.success || !key.success || !noQuery.safeParse(req.query).success) return badRequest(res);
 
     const { name, planType, pricePaise, mealSlots } = body.data;
@@ -120,6 +133,34 @@ function createPlanController(withUserContext) {
     const params = [messId, planId, revisionId];
     return callFunction(req, res, PUBLISH_ERRORS, queries.publishRevision, params, ({ revision }) =>
       res.json(toRevision(revision))
+    );
+  }
+
+  async function updateRevision(req, res) {
+    if (!validIds(req)) return notFound(res);
+    const body = revisionBody.safeParse(req.body);
+    if (!body.success || !noQuery.safeParse(req.query).success) return badRequest(res);
+
+    const { messId, planId, revisionId } = req.params;
+    const { planType, pricePaise, mealSlots } = body.data;
+    const params = [messId, planId, revisionId, planType, pricePaise, mealSlots];
+    return callFunction(req, res, UPDATE_ERRORS, queries.updateRevision, params, ({ revision }) =>
+      res.json(toRevision(revision))
+    );
+  }
+
+  async function createRevision(req, res) {
+    if (!validIds(req)) return notFound(res);
+    const body = revisionBody.safeParse(req.body);
+    const key = readKey(req);
+    if (!body.success || !key.success || !noQuery.safeParse(req.query).success) return badRequest(res);
+
+    const { messId, planId } = req.params;
+    const { planType, pricePaise, mealSlots } = body.data;
+    const params = [messId, planId, planType, pricePaise, mealSlots, key.data];
+    // 201 for a first call and for a replay, as in createPlan.
+    return callFunction(req, res, NEW_REVISION_ERRORS, queries.createRevision, params, ({ revision }) =>
+      res.status(201).json(toRevision(revision))
     );
   }
 
@@ -149,7 +190,7 @@ function createPlanController(withUserContext) {
     return res.json({ plans: [...plans.values()] });
   }
 
-  return { createPlan, publishRevision, listPlans };
+  return { createPlan, createRevision, updateRevision, publishRevision, listPlans };
 }
 
 module.exports = { createPlanController, toPaise };

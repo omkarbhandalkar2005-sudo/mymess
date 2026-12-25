@@ -1,7 +1,7 @@
 'use strict';
 
 // Real SQL. Skipped unless TEST_DATABASE_URL points to a LOCAL throwaway database that has
-// migrations 001-012 applied and an admin login. It leaves rows behind (audit is append-only).
+// migrations 001-014 applied and an admin login. It leaves rows behind (audit is append-only).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -54,6 +54,20 @@ const api = (app) => ({
       sub: user.id,
       method: 'POST',
     }),
+  revise: (user, messId, planId, key, body) =>
+    app.send(`/messes/${messId}/plans/${planId}/revisions`, {
+      sub: user.id,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify(body),
+    }),
+  edit: (user, messId, planId, revisionId, body) =>
+    app.send(`/messes/${messId}/plans/${planId}/revisions/${revisionId}`, {
+      sub: user.id,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
   list: (user, messId) => app.send(`/messes/${messId}/plans`, { sub: user.id }),
 });
 
@@ -101,4 +115,37 @@ test('parallel creates with one key make one plan', options, async () => {
   assert.deepEqual(all.map((r) => r.status), Array(8).fill(201));
   assert.equal(new Set(all.map((r) => r.data.id)).size, 1);
   assert.equal((await list(a, a.messId)).data.plans.length, 1);
+});
+
+test('new revision, draft edit and their conflicts', options, async () => {
+  const app = await harness.startApp(withUserContext);
+  const { create, publish, revise, edit, list } = api(app);
+  const [a, b] = [await newOwner(app), await newOwner(app)];
+  const plan = (await create(a, a.messId, 'plan-key-1')).data;
+  const terms = { planType: 'per_tiffin', pricePaise: 8000, mealSlots: ['lunch'] };
+  const first = (await publish(a, a.messId, plan)).data;
+
+  const made = await revise(a, a.messId, plan.id, 'rev-key-1', terms);
+  assert.deepEqual([made.status, made.data.revisionNo, made.data.publishedAt], [201, 2, null]);
+  assert.deepEqual((await revise(a, a.messId, plan.id, 'rev-key-1', terms)).data, made.data);
+  const reused = await revise(a, a.messId, plan.id, 'rev-key-1', { ...terms, pricePaise: 1 });
+  assert.deepEqual([reused.status, reused.data.error], [409, 'idempotency_key_conflict']);
+  const second = await revise(a, a.messId, plan.id, 'rev-key-2', terms);
+  assert.deepEqual([second.status, second.data.error], [409, 'plan_has_draft_revision']);
+
+  const changed = { planType: 'monthly_fixed', pricePaise: 10_000_000, mealSlots: ['dinner', 'breakfast'] };
+  const edited = await edit(a, a.messId, plan.id, made.data.id, changed);
+  assert.deepEqual(edited.data, { ...made.data, ...changed, mealSlots: ['breakfast', 'dinner'] });
+  const published = await edit(a, a.messId, plan.id, first.id, changed);
+  assert.deepEqual([published.status, published.data.error], [409, 'revision_already_published']);
+
+  for (const res of [
+    await revise(b, a.messId, plan.id, 'rev-key-3', terms),
+    await revise(b, b.messId, plan.id, 'rev-key-3', terms),
+    await edit(b, a.messId, plan.id, made.data.id, terms),
+    await edit(b, b.messId, plan.id, made.data.id, terms),
+  ]) {
+    assert.deepEqual([res.status, res.data], [404, { error: 'not_found' }]);
+  }
+  assert.deepEqual((await list(a, a.messId)).data.plans[0].revisions, [first, edited.data]);
 });

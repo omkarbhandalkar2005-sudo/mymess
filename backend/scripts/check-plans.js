@@ -2,8 +2,8 @@
 
 // Live check of the plan routes against the DEV project: node scripts/check-plans.js
 // Run check-messes.js once first, or this creates the same two draft messes.
-// Test user A gets TWO permanent plans (one published, one draft). The keys are fixed, so reruns
-// replay them. The parallel create is a real race only on the first run for a mess.
+// Test user A gets TWO permanent plans: one published with a draft second revision, one draft.
+// The keys are fixed, so reruns replay them. The parallel create is a real race only on the first run for a mess.
 // Codes and tokens stay in memory and are never printed.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -133,10 +133,44 @@ async function main() {
     const listed = await call(`/${messA}/plans`, tokenA);
     assert.equal(listed.status, 200);
     const mine = listed.data.plans.find((p) => p.id === created.data.id);
-    assert.deepEqual(mine?.revisions, [first.data]);
+    assert.deepEqual(mine?.revisions[0], first.data); // a rerun also has the draft revision 2
     ok('owner A sees the published plan');
 
+    const terms = { planType: 'monthly_fixed', pricePaise: 350000, mealSlots: ['lunch', 'dinner'] };
+    const revisionsPath = `/${messA}/plans/${created.data.id}/revisions`;
+    const revise = (token, body, key = 'live-plan-a-rev-v1') => call(revisionsPath, token, { method: 'POST', key, body });
+    const edit = (token, revisionId, body) =>
+      call(`${revisionsPath}/${revisionId}`, token, { method: 'PATCH', body });
+
+    const draft = await revise(tokenA, terms);
+    assert.equal(draft.status, 201, `new revision: ${draft.data.error}`);
+    assert.deepEqual([draft.data.revisionNo, draft.data.pricePaise], [2, 350000]);
+    const draftReplay = await revise(tokenA, terms);
+    assert.deepEqual([draftReplay.status, draftReplay.data.id], [201, draft.data.id]);
+    ok('new draft revision created and replayed');
+
+    const reused = await revise(tokenA, { ...terms, pricePaise: 1 });
+    assert.deepEqual([reused.status, reused.data.error], [409, 'idempotency_key_conflict']);
+    const another = await revise(tokenA, terms, 'live-plan-a-rev-other-v1');
+    assert.deepEqual([another.status, another.data.error], [409, 'plan_has_draft_revision']);
+    ok('reused key and second draft get 409');
+
+    // Two different edits, so the first run and every rerun really write.
+    for (const change of [{ pricePaise: 360000, mealSlots: ['dinner'] }, { pricePaise: 370000 }]) {
+      const body = { ...terms, ...change };
+      const edited = await edit(tokenA, draft.data.id, body);
+      assert.equal(edited.status, 200, `edit draft: ${edited.data.error}`);
+      assert.deepEqual(edited.data, { ...draft.data, ...body });
+    }
+    ok('draft edited');
+
+    const frozen = await edit(tokenA, created.data.revision.id, terms);
+    assert.deepEqual([frozen.status, frozen.data.error], [409, 'revision_already_published']);
+    ok('published revision cannot be edited');
+
     for (const res of [
+      await revise(tokenB, terms),
+      await edit(tokenB, draft.data.id, terms),
       await call(`/${messA}/plans`, tokenB),
       await call(`/${randomUUID()}/plans`, tokenB),
       await make(tokenB, messA, plan),

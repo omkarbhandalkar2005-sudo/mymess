@@ -6,8 +6,9 @@ const { createPlanController } = require('./controller');
 
 // Mounted at /messes/:messId/plans.
 function createPlanRoutes({ requireAuth, withUserContext }) {
-  const { createPlan, publishRevision, listPlans } = createPlanController(withUserContext);
-  // Per user, not per IP, and only after the token is verified. Create and publish share it.
+  const { createPlan, createRevision, updateRevision, publishRevision, listPlans } =
+    createPlanController(withUserContext);
+  // Per user, not per IP, and only after the token is verified. All plan writes share it.
   const writeLimit = rateLimit({
     windowMs: 10 * 60_000,
     limit: 30,
@@ -24,6 +25,8 @@ function createPlanRoutes({ requireAuth, withUserContext }) {
   });
   router.post('/', requireAuth, writeLimit, createPlan);
   router.get('/', requireAuth, listPlans);
+  router.post('/:planId/revisions', requireAuth, writeLimit, createRevision);
+  router.patch('/:planId/revisions/:revisionId', requireAuth, writeLimit, updateRevision);
   router.post('/:planId/revisions/:revisionId/publish', requireAuth, writeLimit, publishRevision);
   return router;
 }

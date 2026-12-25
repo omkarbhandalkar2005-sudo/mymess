@@ -2,6 +2,8 @@
 
 const createPlan = 'SELECT app.create_plan($1, $2, $3, $4, $5, $6) AS plan';
 const publishRevision = 'SELECT app.publish_plan_revision($1, $2, $3) AS revision';
+const updateRevision = 'SELECT app.update_plan_revision($1, $2, $3, $4, $5, $6) AS revision';
+const createRevision = 'SELECT app.create_plan_revision($1, $2, $3, $4, $5, $6) AS revision';
 
 // RLS would answer a stranger with an empty list, so ownership is checked first to give 404.
 const selectOwnership = `
@@ -22,4 +24,4 @@ const selectPlans = `
   WHERE p.mess_id = $1
   ORDER BY p.created_at, p.id, r.revision_no`;
 
-module.exports = { createPlan, publishRevision, selectOwnership, selectPlans };
+module.exports = { createPlan, publishRevision, updateRevision, createRevision, selectOwnership, selectPlans };
