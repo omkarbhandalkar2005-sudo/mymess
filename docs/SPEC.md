@@ -84,6 +84,11 @@ This file describes approved design. Migrations 001-008 exist; no application co
   - an individual owner override that does not change the public plan.
 - Price decrease: applied automatically, with a notification.
 - Deactivating a plan blocks new approvals. It does not end active memberships.
+- Only a `published` mess accepts join requests and approvals. A request names the current (highest published) revision of an active plan.
+- Transitions (`015`): `pending` → `approved`, `rejected` or `expired` (`cancelled` comes with mess archive). Nothing leaves the other statuses. An expired request is marked `expired` when the customer requests that plan again.
+- The membership is created at approval, directly `active`. A later approval reuses it. A rejected request creates none.
+- Until the revised-offer and override flows are built, approval is refused after a price increase, or a change of plan type or meal slots.
+- A pro-rata share that rounds to 0 paise posts no ledger entry.
 
 ### Active members
 
@@ -131,7 +136,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
