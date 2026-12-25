@@ -45,6 +45,11 @@ function isOrigin(value) {
   }
 }
 
+// An origin, over https unless it is local (keys fetched over plain http could be swapped).
+function isSupabaseUrl(value) {
+  return isOrigin(value) && (value.startsWith('https://') || LOCAL_HOSTS.includes(new URL(value).hostname));
+}
+
 const integer = (min, max) =>
   z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(min).max(max));
 
@@ -58,6 +63,8 @@ const schema = z.object({
     .pipe(z.array(z.string().refine(isOrigin)).min(1)),
   // Number of reverse proxies in front of the app (0 locally). Needed for per-IP limits.
   TRUST_PROXY: integer(0, 5),
+  // Project URL (not secret). Token issuer and public keys are derived from it.
+  SUPABASE_URL: z.string().refine(isSupabaseUrl),
   DATABASE_URL: z.string().refine(isDatabaseUrl),
   // Path to the Supabase CA certificate. Required unless the database is local.
   DATABASE_CA_CERT_PATH: z.string().optional(),

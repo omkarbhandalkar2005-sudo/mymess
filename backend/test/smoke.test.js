@@ -15,6 +15,7 @@ const good = {
   PORT: '0',
   CORS_ORIGINS: 'http://allowed.test',
   TRUST_PROXY: '0',
+  SUPABASE_URL: 'http://127.0.0.1:54321',
   // Dummy local value: the smoke tests never open a database connection.
   DATABASE_URL: 'postgresql://app_backend:dummy@127.0.0.1:5432/postgres',
 };
@@ -42,6 +43,8 @@ test('bad database settings are refused without printing values', () => {
     [{ DATABASE_URL: 'postgresql://postgres:s3cretvalue@127.0.0.1:5432/postgres' }, /DATABASE_URL/],
     [{ DATABASE_URL: `${remote}?sslmode=disable` }, /DATABASE_URL/],
     [{ DATABASE_URL: remote }, /DATABASE_CA_CERT_PATH/],
+    [{ SUPABASE_URL: 'http://project.example.test' }, /SUPABASE_URL/],
+    [{ SUPABASE_URL: 'https://project.example.test/' }, /SUPABASE_URL/],
   ];
   for (const [vars, name] of cases) {
     const r = run({ ...good, ...vars });

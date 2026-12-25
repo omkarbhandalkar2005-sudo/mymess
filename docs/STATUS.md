@@ -30,7 +30,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation): Sessions 1-5 done. Next: Session 6 (auth middleware).**
+**M1 (Auth and backend foundation): Sessions 1-6 done. Next: Session 7 (`GET /auth/me` and profile update).**
 
 ## Next
 
@@ -89,6 +89,8 @@ No v2 code exists yet, so there are no v2 issues. The problems of the old site a
 - 2026-12-20: audit rules (13) added to `AGENTS.md` and `.gitignore` extended; `docs/AUDIT.md` section 6 is fully applied. Next: decide the five open questions one at a time, then write `docs/SPEC.md`.
 - 2026-12-24: docs aligned to the V2 Supabase PostgreSQL architecture (`docs/SPEC.md` created, `AGENTS.md` and `docs/STATUS.md` updated). Next: Task 2, migrations 001–008.
 - 2026-12-25: M1 Session 4 done: backend skeleton (env validation, helmet, CORS allowlist, rate limit, errors, GET /health); 3/3 tests and local health check passed. Next: Session 5.
+- 2026-12-25: M1 Session 5 done: database layer as `app_backend` (session pooler, TLS with CA check, `withUserContext`); unit tests and live dev check passed. Review fix: errors on checked-out clients no longer crash the server.
+- 2026-12-25: M1 Session 6 done: auth middleware (ES256 via JWKS, issuer, audience, expiry, UUID `sub`), tested with local keys. Not mounted on any route and not yet tried with a real Supabase token. Next: Session 7.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
