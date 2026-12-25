@@ -16,6 +16,10 @@ function createPool(env, overrides = {}) {
   });
   // An idle client can lose its connection. Without this listener the process would crash.
   pool.on('error', (err) => console.error('Idle database client error:', err.code || err.message));
+  // A checked-out client has no listener from pg. Without one, a dropped connection crashes the process.
+  pool.on('connect', (client) => {
+    client.on('error', (err) => console.error('Database client error:', err.code || err.message));
+  });
   return pool;
 }
 
