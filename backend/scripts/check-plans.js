@@ -2,7 +2,8 @@
 
 // Live check of the plan routes against the DEV project: node scripts/check-plans.js
 // Run check-messes.js once first, or this creates the same two draft messes.
-// Test user A gets ONE permanent published plan. The keys are fixed, so reruns replay it.
+// Test user A gets TWO permanent plans (one published, one draft). The keys are fixed, so reruns
+// replay them. The parallel create is a real race only on the first run for a mess.
 // Codes and tokens stay in memory and are never printed.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -82,8 +83,8 @@ async function main() {
   };
 
   const plan = { name: 'Live check plan', planType: 'monthly_fixed', pricePaise: 300000, mealSlots: ['lunch', 'dinner'] };
-  const make = (token, messId, body) =>
-    call(`/${messId}/plans`, token, { method: 'POST', key: 'live-plan-a-v1', body });
+  const make = (token, messId, body, key = 'live-plan-a-v1') =>
+    call(`/${messId}/plans`, token, { method: 'POST', key, body });
   const publishPath = (messId, p) => `/${messId}/plans/${p.id}/revisions/${p.revision.id}/publish`;
 
   try {
@@ -99,6 +100,21 @@ async function main() {
     const replay = await make(tokenA, messA, plan);
     assert.deepEqual([replay.status, replay.data.id], [201, created.data.id]);
     ok('plan created and replayed');
+
+    const parallelPlan = { ...plan, name: 'Live check parallel plan' };
+    const parallel = await Promise.all(
+      Array.from({ length: 5 }, () => make(tokenA, messA, parallelPlan, 'live-plan-a-parallel-v1')),
+    );
+    for (const r of parallel) {
+      assert.deepEqual([r.status, r.data.id], [201, parallel[0].data.id], `parallel create: ${r.data.error}`);
+    }
+    const afterParallel = await call(`/${messA}/plans`, tokenA);
+    assert.equal(afterParallel.status, 200);
+    assert.deepEqual(
+      afterParallel.data.plans.filter((p) => p.name === parallelPlan.name).map((p) => p.id),
+      [parallel[0].data.id],
+    );
+    ok('parallel creates with one key make one plan');
 
     const conflict = await make(tokenA, messA, { ...plan, pricePaise: 1 });
     assert.deepEqual([conflict.status, conflict.data.error], [409, 'idempotency_key_conflict']);
