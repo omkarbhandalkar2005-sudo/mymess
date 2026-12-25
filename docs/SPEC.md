@@ -17,6 +17,9 @@ This file describes approved design. Migrations 001-008 exist; no application co
 
 - One owner can have several messes. Default soft limit: 5 active messes, configured in `app.owner_mess_limits`. Archived messes are not counted.
 - Mess creation takes a lock that also works for an owner who has no limit row yet.
+- Any signed-in user with a profile can create a mess, without admin approval. It starts as `draft`. Drafts count toward the limit. A verified email is not needed to create, only to publish.
+- `app_backend` creates a mess only through `app.create_mess(name, idempotency_key)` (`011`, SECURITY DEFINER) and has no direct write grant. The owner comes from `app.user_id`. The function writes the mess, the owner row, an audit event and the idempotency record in one transaction.
+- Idempotency is per user, operation `mess.create` and key. The same key with the same trimmed name returns the first response. With another name it fails (`MM001`, HTTP 409).
 - Tenants are strictly isolated. V1 has no shared plans, shared analytics or transfers between messes.
 - Archive is soft. It closes pending requests (`cancelled`, reason `mess_archived`), stops future renewals and new tiffins, and preserves history.
 - SaaS subscription is per mess. Its payment integration is outside V1.
@@ -60,7 +63,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - Backups are verified before the production launch.
 - Money is integer paise (`BIGINT`). Business dates are in IST (`Asia/Kolkata`). Timestamps are stored in UTC.
 - `public_mess_catalog` is a whitelisted, read-only discovery surface for published, non-archived messes.
-- A mess has a unique code and QR. Customers find it by name, code or QR. The code format is not specified yet.
+- A mess has a unique code and QR. Customers find it by name, code or QR. The code is 6 random characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no 0, O, 1, I).
 
 ## ADR-006: Plans, subscriptions and pricing
 
@@ -127,6 +130,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
+- `010` is that conversion. `011` adds `app.create_mess`.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task

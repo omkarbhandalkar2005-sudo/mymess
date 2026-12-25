@@ -97,6 +97,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M1 Session 9 done: end-to-end negative tests (`backend/test/m1-negative.test.js`), no runtime code changed; 35/35 tests and dev DB check passed. M1 closed. Next: M2.
 - 2026-12-25: M2 Task 1: `010_definer_guards.sql` and `tests/verify_010.sql` written (guards are SECURITY DEFINER with tenant-scoped lookups). Passed on local PostgreSQL 16 with Supabase-like stubs, together with verify_dev and verify_009. NOT yet applied to mymess-dev.
 - 2026-12-25: `010_definer_guards.sql` applied to mymess-dev. verify_010 (10 rejections), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
+- 2026-12-25: M2 Task 2 Part 1: `011_create_mess.sql` and `tests/verify_011.sql` written; passed on local PostgreSQL 16 with a two-connection concurrency check. NOT yet applied to mymess-dev. Part 2: `POST /messes` and `GET /messes/mine`.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
