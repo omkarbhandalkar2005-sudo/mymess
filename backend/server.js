@@ -3,6 +3,7 @@
 const { loadEnv } = require('./src/env');
 const { createApp } = require('./src/app');
 const { createPool, createWithUserContext } = require('./services/db');
+const { createSmsProvider } = require('./services/sms');
 
 process.on('unhandledRejection', (err) => {
   console.error('unhandledRejection:', err);
@@ -23,7 +24,8 @@ try {
 const env = loadEnv(process.env);
 // The pool connects on the first query, not at startup.
 const withUserContext = createWithUserContext(createPool(env));
-const server = createApp(env, { withUserContext }).listen(env.PORT, (err) => {
+const smsProvider = createSmsProvider(env);
+const server = createApp(env, { withUserContext, smsProvider }).listen(env.PORT, (err) => {
   if (err) {
     console.error('Cannot start server:', err.code || err.message);
     process.exit(1);

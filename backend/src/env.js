@@ -50,6 +50,13 @@ function isSupabaseUrl(value) {
   return isOrigin(value) && (value.startsWith('https://') || LOCAL_HOSTS.includes(new URL(value).hostname));
 }
 
+// Supabase hook secret, "v1,whsec_<base64>". Becomes the raw HMAC key (at least 24 bytes).
+const hookSecret = z
+  .string()
+  .regex(/^v1,whsec_[A-Za-z0-9+/]+={0,2}$/)
+  .transform((s) => Buffer.from(s.slice('v1,whsec_'.length), 'base64'))
+  .refine((key) => key.length >= 24);
+
 const integer = (min, max) =>
   z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(min).max(max));
 
@@ -68,6 +75,9 @@ const schema = z.object({
   DATABASE_URL: z.string().refine(isDatabaseUrl),
   // Path to the Supabase CA certificate. Required unless the database is local.
   DATABASE_CA_CERT_PATH: z.string().optional(),
+  // Add the real provider name here when its adapter exists.
+  SMS_PROVIDER: z.enum(['fake']),
+  SMS_HOOK_SECRET: hookSecret,
 });
 
 function fail(names) {
@@ -81,7 +91,10 @@ function loadEnv(source) {
   if (!result.success) fail([...new Set(result.error.issues.map((i) => i.path[0]))]);
   const ssl = databaseSsl(result.data.DATABASE_URL, result.data.DATABASE_CA_CERT_PATH);
   if (ssl === null) fail(['DATABASE_CA_CERT_PATH']);
-  return { ...result.data, DATABASE_SSL: ssl };
+  const { SMS_HOOK_SECRET, ...data } = result.data;
+  // Fail closed: production never runs with the provider that sends nothing.
+  if (data.NODE_ENV === 'production' && data.SMS_PROVIDER === 'fake') fail(['SMS_PROVIDER']);
+  return { ...data, SMS_HOOK_KEY: SMS_HOOK_SECRET, DATABASE_SSL: ssl };
 }
 
 module.exports = { loadEnv };

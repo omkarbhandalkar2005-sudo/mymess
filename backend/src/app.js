@@ -6,10 +6,11 @@ const cors = require('cors');
 const { rateLimit } = require('express-rate-limit');
 const healthRoutes = require('../modules/health/routes');
 const { createAuthRoutes } = require('../modules/auth/routes');
+const { createSmsHookRoutes } = require('../modules/sms-hook/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
-function createApp(env, { withUserContext }) {
+function createApp(env, { withUserContext, smsProvider }) {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
 
@@ -25,6 +26,8 @@ function createApp(env, { withUserContext }) {
       message: { error: 'too_many_requests' },
     })
   );
+  // Before express.json: the hook needs the raw body. It is not mounted without a provider.
+  if (smsProvider) app.use('/hooks/send-sms', createSmsHookRoutes({ key: env.SMS_HOOK_KEY, smsProvider }));
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/health', healthRoutes);

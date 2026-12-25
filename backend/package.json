@@ -10,7 +10,8 @@
     "start": "node server.js",
     "test": "node --test",
     "test:db": "node scripts/check-db.js",
-    "test:me": "node scripts/check-me.js"
+    "test:me": "node scripts/check-me.js",
+    "setup:sms": "node scripts/setup-sms-env.js"
   },
   "dependencies": {
     "cors": "2.8.6",

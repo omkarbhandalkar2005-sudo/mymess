@@ -18,6 +18,8 @@ const good = {
   SUPABASE_URL: 'http://127.0.0.1:54321',
   // Dummy local value: the smoke tests never open a database connection.
   DATABASE_URL: 'postgresql://app_backend:dummy@127.0.0.1:5432/postgres',
+  SMS_PROVIDER: 'fake',
+  SMS_HOOK_SECRET: `v1,whsec_${Buffer.alloc(32, 1).toString('base64')}`,
 };
 const base = { ...process.env };
 for (const name of [...Object.keys(good), 'DATABASE_CA_CERT_PATH']) delete base[name];
@@ -54,6 +56,22 @@ test('bad database settings are refused without printing values', () => {
   }
 });
 
+test('bad SMS settings and fake in production are refused', () => {
+  const short = `v1,whsec_${Buffer.from('s3cretvalue').toString('base64')}`;
+  const cases = [
+    [{ SMS_PROVIDER: 'other' }, /SMS_PROVIDER/],
+    [{ NODE_ENV: 'production' }, /SMS_PROVIDER/],
+    [{ SMS_HOOK_SECRET: 's3cretvalue' }, /SMS_HOOK_SECRET/],
+    [{ SMS_HOOK_SECRET: short }, /SMS_HOOK_SECRET/],
+  ];
+  for (const [vars, name] of cases) {
+    const r = run({ ...good, ...vars });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, name);
+    assert.doesNotMatch(r.stderr, /s3cretvalue|whsec_/);
+  }
+});
+
 test('health, 404, CORS, body errors and rate limit', async (t) => {
   const child = spawn(process.execPath, [server], { cwd, env: { ...base, ...good } });
   t.after(() => child.kill());
@@ -78,6 +96,10 @@ test('health, 404, CORS, body errors and rate limit', async (t) => {
   res = await fetch(`${url}/nope`);
   assert.equal(res.status, 404);
   assert.deepEqual(await res.json(), { error: 'not_found' });
+
+  // The server mounts the SMS hook: an unsigned call is refused.
+  res = await fetch(`${url}/hooks/send-sms`, { method: 'POST' });
+  assert.equal(res.status, 401);
 
   const post = (body) =>
     fetch(`${url}/health`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
