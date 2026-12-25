@@ -49,6 +49,8 @@ BEGIN
   INSERT INTO app.memberships (id, mess_id, customer_user_id, status, joined_at)
     VALUES (mem, mess_a, cust, 'active', now()), (mem_b, mess_b, cust_b, 'active', now());
   INSERT INTO app.plans (id, mess_id, name) VALUES (plan_a, mess_a, 'P1'), (plan_a2, mess_a, 'P2');
+  -- Legacy two-draft fixture for this test only; the DROP is rolled back with everything else (014).
+  DROP INDEX IF EXISTS app.ux_plan_revisions_one_draft;
   INSERT INTO app.plan_revisions (id, plan_id, mess_id, revision_no, plan_type, monthly_fee_paise)
     VALUES (rev_a, plan_a, mess_a, 1, 'monthly_fixed', 310000),
            (rev_draft, plan_a, mess_a, 2, 'monthly_fixed', 320000),

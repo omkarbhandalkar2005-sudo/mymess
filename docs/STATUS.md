@@ -30,12 +30,12 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified; Part 2 (routes) is next.** M1 is not launch-ready: see Pre-launch gates.
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is written, not yet applied to mymess-dev; Part 2 (routes) comes after it.** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. Next: M2 Task 3b, editing a draft and adding a new plan revision (price change). Then join and approval. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
+2. Next: apply and verify `014`, then M2 Task 3b Part 2: routes for editing a draft and adding a new plan revision (price change). Then join and approval. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -64,6 +64,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - All code changes arrive as one patch. Test steps come before each commit.
 - Backend runs locally with a gitignored `.env` and a separate dev database.
 - V2 architecture (24 Dec 2026): Supabase Auth and Supabase PostgreSQL (`ap-south-1`); relationship-based access; details in `docs/SPEC.md` (ADR-001 to ADR-006).
+- Plans (25 Dec 2026, decision A): at most one draft revision (`published_at IS NULL`) per plan. A second one is refused with `MM005` (`014`).
 - Money and tiffin records are immutable. Corrections use compensating entries. `audit_events` is append-only.
 - Email through Brevo, hosting on Cloudflare Pages and Render, payments through Cashfree direct (M5).
 - Mid-month leave (20 Dec 2026): for a monthly-fixed plan the owner decides that month's fee each time. The server stores it frozen and writes an audit event.
@@ -105,6 +106,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: `check-plans.js` also sends 5 parallel creates with one fixed key and expects one plan. Passed on mymess-dev before this commit.
 - 2026-12-25: M2 Task 3b Part 1: `013_plan_revisions_api.sql` and `tests/verify_013.sql` written (edit a draft, add a new draft revision; MM004 = already published). Passed on local PostgreSQL 16 with Supabase-like stubs. NOT yet applied to mymess-dev. Next: apply and verify, then Part 2 (routes).
 - 2026-12-25: `013_plan_revisions_api.sql` applied to mymess-dev (`aa3f332`). verify_013 (39 checks) ended with PASSED (rolled back). Next: Task 3b Part 2 (routes).
+- 2026-12-25: `014_single_draft_per_plan.sql` and `tests/verify_014.sql` written (partial unique index, `MM005`). verify_010, verify_012 and verify_013 adjusted for the one-draft rule. All verify scripts passed on local PostgreSQL 16. NOT yet applied to mymess-dev.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).

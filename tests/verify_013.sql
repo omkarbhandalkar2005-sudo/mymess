@@ -89,7 +89,9 @@ BEGIN
     RAISE EXCEPTION 'FAIL: second edit %', edited;
   END IF;
 
-  -- New revision, replay with the slots in another order, then another key
+  -- New revision, replay with the slots in another order, then another key.
+  -- 014 allows one draft per plan, so publish the current draft before each new one.
+  PERFORM app.publish_plan_revision(mess_a, plan1, rev1);
   r2 := app.create_plan_revision(mess_a, plan1, 'monthly_fixed', 320000, ARRAY['dinner', 'lunch'], 'key-rev-01');
   IF r2->>'revisionNo' <> '2' OR r2->>'pricePaise' <> '320000' OR r2->>'publishedAt' IS NOT NULL
      OR r2->'mealSlots' <> '["lunch","dinner"]'::jsonb THEN
@@ -98,6 +100,7 @@ BEGIN
   IF app.create_plan_revision(mess_a, plan1, 'monthly_fixed', 320000, ARRAY['lunch', 'dinner'], 'key-rev-01') <> r2 THEN
     RAISE EXCEPTION 'FAIL: replay differs';
   END IF;
+  PERFORM app.publish_plan_revision(mess_a, plan1, (r2->>'id')::uuid);
   r3 := app.create_plan_revision(mess_a, plan1, 'per_tiffin', 7000, ARRAY['lunch'], 'key-rev-02');
   IF r3->>'revisionNo' <> '3' THEN RAISE EXCEPTION 'FAIL: revision number %', r3; END IF;
 
@@ -221,8 +224,8 @@ BEGIN
   SELECT (SELECT count(*) FROM app.plan_revisions WHERE mess_id = mess_a) * 10000
        + (SELECT count(*) FROM app.idempotency_records WHERE mess_id = mess_a) * 100
        + (SELECT count(*) FROM app.audit_events WHERE mess_id = mess_a) INTO n;
-  -- 4 revisions; 2 plan keys + 2 revision keys; 2 created plans, 2 edits, 2 revisions, 1 publish
-  IF n <> 40407 THEN RAISE EXCEPTION 'FAIL: unexpected rows (%)', n; END IF;
+  -- 4 revisions; 2 plan keys + 2 revision keys; 2 created plans, 2 edits, 2 revisions, 2 publishes
+  IF n <> 40408 THEN RAISE EXCEPTION 'FAIL: unexpected rows (%)', n; END IF;
 
   RAISE EXCEPTION 'VERIFY 013 PASSED (rolled back): % checks', passed;
 END $$;

@@ -167,6 +167,8 @@ BEGIN
     END;
   END LOOP;
   -- Fixtures for Task 3b cases: a newer revision, and one without slots
+  -- Legacy two-draft fixture for this test only; the DROP is rolled back with everything else (014).
+  DROP INDEX IF EXISTS app.ux_plan_revisions_one_draft;
   INSERT INTO app.plan_revisions (id, plan_id, mess_id, revision_no, plan_type, per_tiffin_fee_paise)
     VALUES (newer, plan2, mess_a, 2, 'per_tiffin', 7000), (empty_rev, plan3, mess_a, 2, 'per_tiffin', 7000);
   INSERT INTO app.plan_meal_slots VALUES (newer, mess_a, 1);
