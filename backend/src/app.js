@@ -5,9 +5,11 @@ const helmet = require('helmet');
 const cors = require('cors');
 const { rateLimit } = require('express-rate-limit');
 const healthRoutes = require('../modules/health/routes');
+const { createAuthRoutes } = require('../modules/auth/routes');
+const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
-function createApp(env) {
+function createApp(env, { withUserContext }) {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
 
@@ -26,6 +28,7 @@ function createApp(env) {
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/health', healthRoutes);
+  app.use('/auth', createAuthRoutes({ requireAuth: createRequireAuth(env.SUPABASE_URL), withUserContext }));
 
   app.use(notFound);
   app.use(errorHandler);
