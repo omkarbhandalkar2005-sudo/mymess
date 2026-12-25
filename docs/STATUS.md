@@ -30,12 +30,12 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is applied and verified (`0696334`). Task 3b Part 2 (draft edit and new revision routes) is done and checked on mymess-dev. Join & Approval Part 1 (`015`) is written and tested locally, not yet applied.** M1 is not launch-ready: see Pre-launch gates.
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is applied and verified (`0696334`). Task 3b Part 2 (draft edit and new revision routes) is done and checked on mymess-dev. Join & Approval Part 1 (`015`) is applied and verified (`f6c0a07`).** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. Join and approval: apply `015` on mymess-dev and run `tests/verify_015.sql`, then Part 2 (read access and routes). `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
+2. Publish mess step (no function sets `published` yet), then Join and approval Part 2 (read access and routes). `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -114,6 +114,7 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-25: `014_single_draft_per_plan.sql` applied to mymess-dev (`0696334`). verify_014 (10 checks), verify_013 (39), verify_012 (34) and verify_010 (10 forbidden statements) ended with PASSED (rolled back).
 - 2026-12-25: M2 Task 3b Part 2: `PATCH /messes/:messId/plans/:planId/revisions/:revisionId` and `POST /messes/:messId/plans/:planId/revisions`. 409: `revision_already_published`, `plan_has_draft_revision`, `idempotency_key_conflict`, `mess_archived`. Tested on local PostgreSQL 16 with stubs. Live check on mymess-dev (`node scripts/check-plans.js`) passed before this commit.
 - 2026-12-26: M2 Join & Approval Part 1: `015_join_and_approval.sql` and `tests/verify_015.sql` written (`app.request_join`, `app.approve_join_request`, `app.reject_join_request`). verify_015 (58 checks) and all earlier verify scripts passed on local PostgreSQL 16 with stubs, plus two-session race checks. NOT yet applied to mymess-dev.
+- 2026-12-26: `015_join_and_approval.sql` applied to mymess-dev (`f6c0a07`). verify_015 (58 checks) and verify_010 (10 forbidden statements) ended with PASSED (rolled back). Next: publish mess, then Join & Approval Part 2.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
