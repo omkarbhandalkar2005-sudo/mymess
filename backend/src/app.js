@@ -7,6 +7,7 @@ const { rateLimit } = require('express-rate-limit');
 const healthRoutes = require('../modules/health/routes');
 const { createAuthRoutes } = require('../modules/auth/routes');
 const { createSmsHookRoutes } = require('../modules/sms-hook/routes');
+const { createMessRoutes } = require('../modules/messes/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
@@ -31,7 +32,9 @@ function createApp(env, { withUserContext, smsProvider }) {
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/health', healthRoutes);
-  app.use('/auth', createAuthRoutes({ requireAuth: createRequireAuth(env.SUPABASE_URL), withUserContext }));
+  const requireAuth = createRequireAuth(env.SUPABASE_URL);
+  app.use('/auth', createAuthRoutes({ requireAuth, withUserContext }));
+  app.use('/messes', createMessRoutes({ requireAuth, withUserContext }));
 
   app.use(notFound);
   app.use(errorHandler);

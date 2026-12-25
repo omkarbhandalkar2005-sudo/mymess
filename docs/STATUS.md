@@ -35,7 +35,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. M2 Task 1 is done. Still no write grants on `app_backend` except `user_profiles.display_name`; each M2 write needs its own migration and verify script. Next: Task 2 Part 2 (`POST /messes`, `GET /messes/mine`).
+2. M2 Task 1 is done. Still no write grants on `app_backend` except `user_profiles.display_name`; each M2 write needs its own migration and verify script. Task 2 Part 2 (`POST /messes`, `GET /messes/mine`): done, live dev check passed.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -99,6 +99,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: `010_definer_guards.sql` applied to mymess-dev. verify_010 (10 rejections), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
 - 2026-12-25: M2 Task 2 Part 1: `011_create_mess.sql` and `tests/verify_011.sql` written; passed on local PostgreSQL 16 with a two-connection concurrency check. NOT yet applied to mymess-dev. Part 2: `POST /messes` and `GET /messes/mine`.
 - 2026-12-25: `011_create_mess.sql` applied to mymess-dev. verify_011 (14 checks), verify_010 (10), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
+- 2026-12-25: M2 Task 2 Part 2: `POST /messes` and `GET /messes/mine` (`backend/modules/messes/`). `POST` answers 201 for a first call and for a replay, and a replay returns the first response. 409: `mess_limit_reached`, `idempotency_key_conflict`. Create limit: 10 per 10 minutes per user (in memory, per instance). 47/47 tests passed on local PostgreSQL 16; the 5 database tests are skipped without a local `TEST_DATABASE_URL`. Live check on mymess-dev passed (`node scripts/check-messes.js`).
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
