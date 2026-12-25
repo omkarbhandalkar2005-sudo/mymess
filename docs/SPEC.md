@@ -20,6 +20,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - Any signed-in user with a profile can create a mess, without admin approval. It starts as `draft`. Drafts count toward the limit. A verified email is not needed to create, only to publish.
 - `app_backend` creates a mess only through `app.create_mess(name, idempotency_key)` (`011`, SECURITY DEFINER) and has no direct write grant. The owner comes from `app.user_id`. The function writes the mess, the owner row, an audit event and the idempotency record in one transaction.
 - Idempotency is per user, operation `mess.create` and key. The same key with the same trimmed name returns the first response. With another name it fails (`MM001`, HTTP 409).
+- An active owner publishes with `app.publish_mess(mess_id, idempotency_key)` (`016`): `draft` → `published`. The first publish needs `auth.users.email_confirmed_at`, read in the database and never from a token claim (`MM013`). There is no unpublish. An archived mess cannot be published (`MM002`).
 - Tenants are strictly isolated. V1 has no shared plans, shared analytics or transfers between messes.
 - Archive is soft. It closes pending requests (`cancelled`, reason `mess_archived`), stops future renewals and new tiffins, and preserves history.
 - SaaS subscription is per mess. Its payment integration is outside V1.
@@ -136,7 +137,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
