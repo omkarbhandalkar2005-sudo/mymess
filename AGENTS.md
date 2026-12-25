@@ -106,17 +106,16 @@ The same user can own one mess and be a customer of another.
 - Do not invent features that are not in `docs/SPEC.md`.
 - `docs/SPEC.md` must contain every schema item the rules above rely on (`audit_events` (append-only, nullable `mess_id`, strictly redacted), `charge_reversal`, `allocation_reversals`, `plan_revisions`, `idempotency_records`). If a rule here needs something SPEC.md lacks, add it to SPEC.md first, then build.
 
-## 10. Antigravity and patch workflow
+## 10. Patch workflow
 
 These rules override the delivery steps in section 3 where they differ.
 
-- Roles: Claude writes and tests a single .patch file, Gemini reviews it, Antigravity applies it, tests, updates docs/STATUS.md, commits and pushes. The user does no manual code edits or git commands.
-- Patches are in C:\Users\ASUS\Downloads. Reading the patch named in the task is pre-approved. Run git apply --check before git apply.
-- Running npm.cmd, git commit and git push is pre-approved. Commit and push only after all checks in the task pass.
-- Outside the sandbox, only these two commands are pre-approved, run from C:\mymess\backend: "npm.cmd run test:db" and "npm.cmd run test:me". Run them outside the sandbox from the first attempt.
-- If the current patch changes backend/package.json, backend/scripts/check-db.js, backend/scripts/check-me.js or any file they load, ask before running those two commands outside the sandbox.
-- test:me needs a visible terminal where the user types the key and test codes.
-- If any step fails, do not retry. Stop and show the full output.
+- Roles: Claude writes and tests a single .patch file with a copy-paste PowerShell block. Gemini reviews the patch. The user applies it, tests, commits and pushes by running the block. No manual code edits.
+- The patch is in the user's Downloads folder. The block runs git apply --check before git apply, and stops at the first error.
+- Commit and push only after all checks in the block pass.
+- docs/STATUS.md is updated inside the patch.
+- Migrations are run by hand in the Supabase SQL Editor of mymess-dev, then the verify scripts in tests/. Each verify script ends with an error on purpose; PASSED in the message means pass.
+- check-*.js scripts need a visible terminal where the user types the publishable key and the test codes.
+- If any step fails, stop and show the full output.
 - Never read, open, or print backend/.env. Never ask for passwords, keys, tokens or OTP codes in chat.
 - Put every shell command on its own line.
-

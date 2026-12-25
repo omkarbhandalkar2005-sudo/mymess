@@ -30,12 +30,12 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Task 1 (`010`) and Task 2 Part 1 (`011`) are done on mymess-dev.** M1 is not launch-ready: see Pre-launch gates.
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev.** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. M2 Task 1 is done. Still no write grants on `app_backend` except `user_profiles.display_name`; each M2 write needs its own migration and verify script. Task 2 Part 2 (`POST /messes`, `GET /messes/mine`): done, live dev check passed.
+2. Next: M2 Task 3b, editing a draft and adding a new plan revision (price change). Then join and approval. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -60,8 +60,8 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 - Repo is public, named `mymess`. No secrets and no real user data in it.
 - M1 (25 Dec 2026): zero cost, with test phone numbers and an SMS provider adapter. API routes use a least-privilege `app_backend` role.
-- Workflow (24 Dec 2026): ChatGPT for architecture, decisions and review; Claude for inspection, review and code suggestions; Antigravity applies approved changes. One session, one task.
-- New files are given in full. Existing files use one Find → Replace at a time, or a clearly labeled complete file if changes are fragmented. Test steps come before each commit.
+- Workflow (25 Dec 2026): Claude writes and tests one .patch, Gemini reviews it, the user applies, tests, commits and pushes with a PowerShell block. One session, one task. Details in `AGENTS.md` section 10.
+- All code changes arrive as one patch. Test steps come before each commit.
 - Backend runs locally with a gitignored `.env` and a separate dev database.
 - V2 architecture (24 Dec 2026): Supabase Auth and Supabase PostgreSQL (`ap-south-1`); relationship-based access; details in `docs/SPEC.md` (ADR-001 to ADR-006).
 - Money and tiffin records are immutable. Corrections use compensating entries. `audit_events` is append-only.
@@ -100,6 +100,8 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M2 Task 2 Part 1: `011_create_mess.sql` and `tests/verify_011.sql` written; passed on local PostgreSQL 16 with a two-connection concurrency check. NOT yet applied to mymess-dev. Part 2: `POST /messes` and `GET /messes/mine`.
 - 2026-12-25: `011_create_mess.sql` applied to mymess-dev. verify_011 (14 checks), verify_010 (10), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
 - 2026-12-25: M2 Task 2 Part 2: `POST /messes` and `GET /messes/mine` (`backend/modules/messes/`). `POST` answers 201 for a first call and for a replay, and a replay returns the first response. 409: `mess_limit_reached`, `idempotency_key_conflict`. Create limit: 10 per 10 minutes per user (in memory, per instance). 47/47 tests passed on local PostgreSQL 16; the 5 database tests are skipped without a local `TEST_DATABASE_URL`. Live check on mymess-dev passed (`node scripts/check-messes.js`).
+- 2026-12-25: M2 Task 3 Part 1: `012_plans_api.sql` applied to mymess-dev (`9c95b4e`). verify_012 (34 checks), verify_011 (14), verify_010 (10), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
+- 2026-12-25: M2 Task 3 Part 2: plan create, publish and list (`backend/modules/plans/`). 61/61 tests passed on local PostgreSQL 16; the 8 database tests are skipped without a local `TEST_DATABASE_URL`. Live check on mymess-dev (`node scripts/check-plans.js`) passed before this commit. Plan price cap: Rs 1,00,000 (10,000,000 paise). Next: Task 3b.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).

@@ -8,6 +8,7 @@ const healthRoutes = require('../modules/health/routes');
 const { createAuthRoutes } = require('../modules/auth/routes');
 const { createSmsHookRoutes } = require('../modules/sms-hook/routes');
 const { createMessRoutes } = require('../modules/messes/routes');
+const { createPlanRoutes } = require('../modules/plans/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
@@ -35,6 +36,7 @@ function createApp(env, { withUserContext, smsProvider }) {
   const requireAuth = createRequireAuth(env.SUPABASE_URL);
   app.use('/auth', createAuthRoutes({ requireAuth, withUserContext }));
   app.use('/messes', createMessRoutes({ requireAuth, withUserContext }));
+  app.use('/messes/:messId/plans', createPlanRoutes({ requireAuth, withUserContext }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -71,4 +71,4 @@ function createMessController(withUserContext) {
   return { createMess, listMine };
 }
 
-module.exports = { createMessController };
+module.exports = { createMessController, createBody, idempotencyKey };

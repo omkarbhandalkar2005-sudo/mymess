@@ -70,6 +70,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 ### Structure
 
 - Plan types: `monthly_fixed`, `per_tiffin`. Each owner sets their own plans and prices. There are no platform default prices.
+- A plan price is from 1 to 10,000,000 paise (Rs 1,00,000). `app.create_plan` (`012`) enforces the cap.
 - `plans` → immutable `plan_revisions` → `plan_meal_slots` (`breakfast`, `lunch`, `dinner`).
 - A membership can hold several `plan_subscriptions` at once if their meal slots do not overlap.
 - `plan_subscription_slots` enforces this with composite foreign keys (including `plan_revision_id`) and a partial unique index on active `(membership_id, meal_slot_id)`.
