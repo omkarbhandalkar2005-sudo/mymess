@@ -11,7 +11,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 ## Milestones
 
 - [x] M0: audit of the old site (`my_mess`), `docs/AUDIT.md` created
-- [ ] M1: schema, Supabase Auth, phone OTP through the SMS hook, profiles
+- [x] M1: schema, Supabase Auth, phone OTP through the SMS hook, profiles
 - [ ] M2: mess, join, approval (2 test messes with separate data)
 - [ ] M3: menu, booking, tiffin (full day flow works)
 - [ ] M4: ledger, manual payment (tests pass, 2-3 real customers checked)
@@ -30,21 +30,21 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation): Sessions 1-8 done. Next: Session 9 (negative tests, close M1).**
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). Next: M2.** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
-1. M1 sessions, one at a time:
-   1. Docs: role, request context, SMS adapter, plan.
-   2. Supabase dashboard: phone auth, test numbers, OTP 5 min, resend 60 s, token 15 min, signing keys; record where each limit is enforced.
-   3. `009_app_backend_role.sql` and `tests/verify_009.sql`.
-   4. Backend skeleton: env validation, helmet, rate limit, error and 404 handlers, `/health`.
-   5. DB layer: connect as `app_backend` through the pooler; `withUserContext()`; no context leaks between requests.
-   6. Auth middleware: JWT signature, issuer, audience and expiry.
-   7. `GET /auth/me` and profile update, with user isolation tests.
-   8. Send SMS Hook: signature check, provider adapter, fake adapter, tested with locally signed requests.
-   9. End-to-end negative tests; close M1.
-2. Before M2 grants writes to `app_backend`: convert the `008` guard triggers (SECURITY DEFINER, empty `search_path`, REVOKE ALL FROM PUBLIC). See `docs/SPEC.md`, Migration plan.
+1. M2: mess, join, approval (2 test messes with separate data).
+2. First M2 task, before any write grant to `app_backend`: a new migration converts the `008` guard triggers (SECURITY DEFINER, empty `search_path`, fully qualified names, REVOKE ALL FROM PUBLIC, `anon` and `authenticated`; every query scoped to the right tenant). See `docs/SPEC.md`, Migration plan.
+
+## Pre-launch gates
+
+- [ ] Real DLT SMS provider adapter (production refuses the fake provider).
+- [ ] `webhook-id` dedupe: today a signed hook request can be replayed within 5 minutes.
+- [ ] Verify the phone-change flow through the Send SMS Hook.
+- [ ] Decide the 5-attempt OTP limit (Open question 6).
+- [ ] Register the hook in Supabase and test one real OTP end to end (not done in M1).
+- [ ] On Render, verify `TRUST_PROXY` so that rate limits see the real client IP.
 
 ## Open questions (undecided, do not assume a default)
 
@@ -93,6 +93,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M1 Session 6 done: auth middleware (ES256 via JWKS, issuer, audience, expiry, UUID `sub`), tested with local keys. Not mounted on any route and not yet tried with a real Supabase token. Next: Session 7.
 - 2026-12-25: M1 Session 7 done: GET /auth/me and display_name update; 18/18 tests and live A vs B check on mymess-dev passed. Next: Session 8.
 - 2026-12-25: M1 Session 8 done: Send SMS Hook (signature and replay window check, provider adapter, fake provider refused in production); 28/28 tests and dev DB check passed. Not yet registered in Supabase. Before a real provider: add the adapter, dedupe webhook-id, verify the phone-change flow. Next: Session 9.
+- 2026-12-25: M1 Session 9 done: end-to-end negative tests (`backend/test/m1-negative.test.js`), no runtime code changed; 35/35 tests and dev DB check passed. M1 closed. Next: M2.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
