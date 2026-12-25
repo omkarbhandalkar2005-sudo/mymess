@@ -35,7 +35,8 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. First M2 task, before any write grant to `app_backend`: a new migration converts the `008` guard triggers (SECURITY DEFINER, empty `search_path`, fully qualified names, REVOKE ALL FROM PUBLIC, `anon` and `authenticated`; every query scoped to the right tenant). See `docs/SPEC.md`, Migration plan.
+2. Apply `010_definer_guards.sql` to mymess-dev, then run `tests/verify_010.sql` (pass = "VERIFY 010 PASSED"). No write grant to `app_backend` before this passes.
+3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
 
@@ -94,6 +95,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M1 Session 7 done: GET /auth/me and display_name update; 18/18 tests and live A vs B check on mymess-dev passed. Next: Session 8.
 - 2026-12-25: M1 Session 8 done: Send SMS Hook (signature and replay window check, provider adapter, fake provider refused in production); 28/28 tests and dev DB check passed. Not yet registered in Supabase. Before a real provider: add the adapter, dedupe webhook-id, verify the phone-change flow. Next: Session 9.
 - 2026-12-25: M1 Session 9 done: end-to-end negative tests (`backend/test/m1-negative.test.js`), no runtime code changed; 35/35 tests and dev DB check passed. M1 closed. Next: M2.
+- 2026-12-25: M2 Task 1: `010_definer_guards.sql` and `tests/verify_010.sql` written (guards are SECURITY DEFINER with tenant-scoped lookups). Passed on local PostgreSQL 16 with Supabase-like stubs, together with verify_dev and verify_009. NOT yet applied to mymess-dev.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
