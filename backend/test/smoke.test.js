@@ -15,9 +15,11 @@ const good = {
   PORT: '0',
   CORS_ORIGINS: 'http://allowed.test',
   TRUST_PROXY: '0',
+  // Dummy local value: the smoke tests never open a database connection.
+  DATABASE_URL: 'postgresql://app_backend:dummy@127.0.0.1:5432/postgres',
 };
 const base = { ...process.env };
-for (const name of Object.keys(good)) delete base[name];
+for (const name of [...Object.keys(good), 'DATABASE_CA_CERT_PATH']) delete base[name];
 
 const run = (vars) =>
   spawnSync(process.execPath, [server], { cwd, env: { ...base, ...vars }, encoding: 'utf8', timeout: 5000 });
@@ -32,6 +34,21 @@ test('wildcard CORS origin is refused', () => {
   const r = run({ ...good, CORS_ORIGINS: '*' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /CORS_ORIGINS/);
+});
+
+test('bad database settings are refused without printing values', () => {
+  const remote = 'postgresql://app_backend.abc:s3cretvalue@db.example.test:5432/postgres';
+  const cases = [
+    [{ DATABASE_URL: 'postgresql://postgres:s3cretvalue@127.0.0.1:5432/postgres' }, /DATABASE_URL/],
+    [{ DATABASE_URL: `${remote}?sslmode=disable` }, /DATABASE_URL/],
+    [{ DATABASE_URL: remote }, /DATABASE_CA_CERT_PATH/],
+  ];
+  for (const [vars, name] of cases) {
+    const r = run({ ...good, ...vars });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, name);
+    assert.doesNotMatch(r.stderr, /s3cretvalue/);
+  }
 });
 
 test('health, 404, CORS, body errors and rate limit', async (t) => {

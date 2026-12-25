@@ -30,7 +30,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation): Sessions 1-4 done. Next: Session 5 (database layer as app_backend).**
+**M1 (Auth and backend foundation): Sessions 1-5 done. Next: Session 6 (auth middleware).**
 
 ## Next
 
