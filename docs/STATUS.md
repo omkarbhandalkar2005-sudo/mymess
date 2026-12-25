@@ -103,6 +103,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M2 Task 3 Part 1: `012_plans_api.sql` applied to mymess-dev (`9c95b4e`). verify_012 (34 checks), verify_011 (14), verify_010 (10), verify_009 (13) and verify_dev (11 and the positive flow) all ended with PASSED (rolled back).
 - 2026-12-25: M2 Task 3 Part 2: plan create, publish and list (`backend/modules/plans/`). 61/61 tests passed on local PostgreSQL 16; the 8 database tests are skipped without a local `TEST_DATABASE_URL`. Live check on mymess-dev (`node scripts/check-plans.js`) passed before this commit. Plan price cap: Rs 1,00,000 (10,000,000 paise). Next: Task 3b.
 - 2026-12-25: `check-plans.js` also sends 5 parallel creates with one fixed key and expects one plan. Passed on mymess-dev before this commit.
+- 2026-12-25: M2 Task 3b Part 1: `013_plan_revisions_api.sql` and `tests/verify_013.sql` written (edit a draft, add a new draft revision; MM004 = already published). Passed on local PostgreSQL 16 with Supabase-like stubs. NOT yet applied to mymess-dev. Next: apply and verify, then Part 2 (routes).
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
