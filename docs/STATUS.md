@@ -30,7 +30,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev.** M1 is not launch-ready: see Pre-launch gates.
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified; Part 2 (routes) is next.** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
@@ -104,6 +104,7 @@ No open v2 issues recorded. The problems of the old site are listed in `docs/AUD
 - 2026-12-25: M2 Task 3 Part 2: plan create, publish and list (`backend/modules/plans/`). 61/61 tests passed on local PostgreSQL 16; the 8 database tests are skipped without a local `TEST_DATABASE_URL`. Live check on mymess-dev (`node scripts/check-plans.js`) passed before this commit. Plan price cap: Rs 1,00,000 (10,000,000 paise). Next: Task 3b.
 - 2026-12-25: `check-plans.js` also sends 5 parallel creates with one fixed key and expects one plan. Passed on mymess-dev before this commit.
 - 2026-12-25: M2 Task 3b Part 1: `013_plan_revisions_api.sql` and `tests/verify_013.sql` written (edit a draft, add a new draft revision; MM004 = already published). Passed on local PostgreSQL 16 with Supabase-like stubs. NOT yet applied to mymess-dev. Next: apply and verify, then Part 2 (routes).
+- 2026-12-25: `013_plan_revisions_api.sql` applied to mymess-dev (`aa3f332`). verify_013 (39 checks) ended with PASSED (rolled back). Next: Task 3b Part 2 (routes).
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
