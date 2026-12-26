@@ -131,13 +131,23 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - Booking transitions: `pending` → `approved` or `rejected`; `approved` → `cancelled`. Cancelling an approved booking reverses its charge, if one exists, in the same transaction.
 - A reminder log with a unique key (customer, reminder type, period) prevents duplicate sends.
 
+## Menu (decision A, 27 Dec 2026)
+
+- A weekly repeating menu: one entry per `(mess_id, day_of_week, meal_slot_id)` in `app.menu_entries`. `day_of_week` is ISO: 1 = Monday, 7 = Sunday.
+- An entry is a free-text description (trimmed, 1-500 characters, one line, no control characters) and a dietary tag: `veg`, `non_veg` or `both`.
+- Date-wise overrides are not in scope. There is no route or function to delete an entry yet.
+- `app.set_menu_entry` (`019`): the active owner creates or replaces one entry, also in a draft mess; an archived mess is refused (`MM002`). Saving the same values again writes nothing. A change writes an audit event without the menu text.
+- `app.list_weekly_menu` (`019`): the active owner or a customer with an `active` membership of that mess. Everyone else, and an unknown mess, get `P0002`. An archived mess can still be read by them.
+- `app_backend` has no grant on the table.
+- The menu text is written by owners: clients must show it with `textContent`, never `innerHTML` (audit F2).
+
 ## Migration plan
 
 - Files `001` to `008` in `supabase/migrations/`. Each table ships with its own primary key, foreign keys, composite foreign keys, checks and indexes.
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
