@@ -1,6 +1,7 @@
 'use strict';
 
 const createMess = 'SELECT app.create_mess($1, $2) AS mess';
+const publishMess = 'SELECT app.publish_mess($1, $2) AS mess';
 
 // Active owner only: RLS would also show messes the user is a customer of, so filter here.
 const selectOwnedMesses = `
@@ -10,4 +11,4 @@ const selectOwnedMesses = `
   WHERE s.user_id = $1 AND s.role = 'owner' AND s.status = 'active'
   ORDER BY s.created_at, s.id`;
 
-module.exports = { createMess, selectOwnedMesses };
+module.exports = { createMess, publishMess, selectOwnedMesses };
