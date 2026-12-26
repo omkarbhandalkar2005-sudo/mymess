@@ -23,11 +23,12 @@ const ok = (text) => console.log(`ok - ${text}`);
 
 // Typed text is not echoed when hidden.
 function ask(question, { hidden = false } = {}) {
-  process.stdout.write(question);
+  // readline redraws its line, so a visible question must be given to readline itself.
+  if (hidden) process.stdout.write(question);
   const silent = new Writable({ write: (chunk, encoding, done) => done() });
   const rl = readline.createInterface({ input: process.stdin, output: hidden ? silent : process.stdout, terminal: true });
   return new Promise((resolve) => {
-    rl.question('', (answer) => {
+    rl.question(hidden ? '' : question, (answer) => {
       rl.close();
       if (hidden) process.stdout.write('\n');
       resolve(answer.trim());

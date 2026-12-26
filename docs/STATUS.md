@@ -12,7 +12,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 - [x] M0: audit of the old site (`my_mess`), `docs/AUDIT.md` created
 - [x] M1: schema, Supabase Auth, phone OTP through the SMS hook, profiles
-- [ ] M2: mess, join, approval (2 test messes with separate data)
+- [x] M2: mess, join, approval (2 test messes with separate data), closed on dev
 - [ ] M3: menu, booking, tiffin (full day flow works)
 - [ ] M4: ledger, manual payment (tests pass, 2-3 real customers checked)
 - [ ] M5: Cashfree direct (one sandbox payment recorded exactly once)
@@ -30,12 +30,12 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is applied and verified (`0696334`). Task 3b Part 2 (draft edit and new revision routes) is done and checked on mymess-dev. Join & Approval Part 1 (`015`) is applied and verified (`f6c0a07`). Publish mess (`016`) is applied and verified (`e372da8`). The publish route (`POST /messes/:messId/publish`) is added. Join & Approval Part 2 Step A (`017`, join request read functions) is applied and verified on mymess-dev (`fafd4e4`). Step B (join request routes) is done and checked on mymess-dev (`2c8b219`). Mess lookup by code Part 1 (`018`) is applied and verified on mymess-dev (`f210ae6`). Part 2 (lookup route) is added.** M1 is not launch-ready: see Pre-launch gates.
+**M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
 ## Next
 
-1. M2: mess, join, approval (2 test messes with separate data).
-2. Next: the rest of M2 (the two test messes check); pick the next task. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
+1. M3: menu, booking, tiffin (full day flow works). Open question 3 (extras dual pricing) must be decided for extras.
+2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -83,7 +83,6 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 - `016` needs a confirmed owner email, and there is no screen or route to add one yet. On mymess-dev it is set by hand for a test owner.
 - A customer can find a mess only by its exact code. Search by name and the QR code are not built.
-- `check-joins.js`: the `Type APPROVE to continue` prompt is erased from the screen. Type `APPROVE` after the warning line.
 - Join request rate limits are in memory, per instance, like the other limits.
 - The revised-offer and owner-override flows (ADR-006) are not built: `015` refuses approval after a price increase.
 
@@ -126,6 +125,7 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-27: M2 Customer Mess Lookup Part 1: `018_mess_lookup.sql` and `tests/verify_018.sql` written (`app.lookup_mess(code)`, read only, no table grant). It returns the mess id, code and name, and each active plan's highest published revision. Unknown, draft and archived codes all give `P0002`. verify_018 (22 checks) and all earlier verify scripts passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.
 - 2026-12-27: `018_mess_lookup.sql` applied to mymess-dev (`f210ae6`). verify_018 (22 checks) ended with PASSED (rolled back). Next: the lookup route.
 - 2026-12-27: M2 Customer Mess Lookup Part 2: `GET /messes/lookup/:code` (`backend/modules/lookup/`). Needs a verified token. 200 `{ id, code, name, plans: [{ id, name, planRevisionId, planType, pricePaise, mealSlots }] }`. 404 `not_found` (unknown, draft or archived), 400 `bad_request`. Limit: 20 per 10 minutes per user, wrong codes included (in memory, per instance). Unit and database tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-lookup.js`, read only) must pass on mymess-dev before the commit.
+- 2026-12-27: M2 closed on dev. `node scripts/check-m2-isolation.js` passed on mymess-dev: A and B each got the same 404 on 16 attempts against the other mess (reads, plan and revision writes, publish, approve, reject, also with the other mess's ids behind their own mess id), and the owner and customer lists showed no cross-tenant rows, phone, email or user id. It published "Live check B" (permanent) and created no membership or charge. B's confirmed email on mymess-dev was set by hand. Fixed the erased `Type APPROVE` prompt in `check-joins.js`. No migration. Next: M3.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
