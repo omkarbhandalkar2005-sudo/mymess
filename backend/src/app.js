@@ -9,6 +9,7 @@ const { createAuthRoutes } = require('../modules/auth/routes');
 const { createSmsHookRoutes } = require('../modules/sms-hook/routes');
 const { createMessRoutes } = require('../modules/messes/routes');
 const { createPlanRoutes } = require('../modules/plans/routes');
+const { createJoinRoutes } = require('../modules/joins/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
@@ -37,6 +38,9 @@ function createApp(env, { withUserContext, smsProvider }) {
   app.use('/auth', createAuthRoutes({ requireAuth, withUserContext }));
   app.use('/messes', createMessRoutes({ requireAuth, withUserContext }));
   app.use('/messes/:messId/plans', createPlanRoutes({ requireAuth, withUserContext }));
+  const joins = createJoinRoutes({ requireAuth, withUserContext });
+  app.use('/join-requests', joins.customerRoutes);
+  app.use('/messes/:messId/join-requests', joins.ownerRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

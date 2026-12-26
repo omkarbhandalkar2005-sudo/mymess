@@ -30,12 +30,12 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 ## Now
 
-**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is applied and verified (`0696334`). Task 3b Part 2 (draft edit and new revision routes) is done and checked on mymess-dev. Join & Approval Part 1 (`015`) is applied and verified (`f6c0a07`). Publish mess (`016`) is applied and verified (`e372da8`). The publish route (`POST /messes/:messId/publish`) is added. Join & Approval Part 2 Step A (`017`, join request read functions) is applied and verified on mymess-dev (`fafd4e4`).** M1 is not launch-ready: see Pre-launch gates.
+**M1 (Auth and backend foundation) is closed (25 Dec 2026, on dev). M2 Tasks 1 (`010`), 2 (`011`, mess routes) and 3 (`012`, plan routes) are done on mymess-dev. Task 3b Part 1 (`013`) is applied and verified. `014` (one draft per plan) is applied and verified (`0696334`). Task 3b Part 2 (draft edit and new revision routes) is done and checked on mymess-dev. Join & Approval Part 1 (`015`) is applied and verified (`f6c0a07`). Publish mess (`016`) is applied and verified (`e372da8`). The publish route (`POST /messes/:messId/publish`) is added. Join & Approval Part 2 Step A (`017`, join request read functions) is applied and verified on mymess-dev (`fafd4e4`). Step B (join request routes) is added.** M1 is not launch-ready: see Pre-launch gates.
 
 ## Next
 
 1. M2: mess, join, approval (2 test messes with separate data).
-2. Next: Join and approval Part 2 routes. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
+2. Next: a way for a customer to find a mess and see its published plans (no route yet). `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
 ## Pre-launch gates
@@ -82,7 +82,8 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 ## Known issues
 
 - `016` needs a confirmed owner email, and there is no screen or route to add one yet. On mymess-dev it is set by hand for a test owner.
-- There are no join request routes yet.
+- A customer cannot yet look up a mess or its plans by code, so `POST /join-requests` needs a plan revision id that no customer route returns.
+- Join request rate limits are in memory, per instance, like the other limits.
 - The revised-offer and owner-override flows (ADR-006) are not built: `015` refuses approval after a price increase.
 
 The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings M1-M25, 15 frontend findings F1-F15). They are the checklist for v2.
@@ -120,6 +121,7 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-26: M2 publish route: `POST /messes/:messId/publish` (`backend/modules/messes/`). Needs a verified token and one `Idempotency-Key`; no body. 200 `{ id, code, name, status, publishedAt }`. 404 `not_found` (unknown or not your mess), 409 `mess_archived`, `email_not_confirmed`. Limit: 30 per 10 minutes per user (in memory, per instance). Unit and database tests passed on local PostgreSQL 16 with stubs. Live check on mymess-dev (`node scripts/check-publish.js`) passed before this commit.
 - 2026-12-26: M2 Join & Approval Part 2 Step A: `017_join_request_reads.sql` and `tests/verify_017.sql` written (`app.list_mess_join_requests`, `app.list_my_join_requests`; no table grant). The owner sees the customer's display name only, no phone or email. A pending request past its expiry reads as `expired`. Pages of 1-100, newest first. verify_017 (37 checks) and all earlier verify scripts passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.
 - 2026-12-26: `017_join_request_reads.sql` applied to mymess-dev (`fafd4e4`). verify_017 (37 checks) ended with PASSED (rolled back). Next: join request routes.
+- 2026-12-26: M2 Join & Approval Part 2 Step B: join request routes (`backend/modules/joins/`). Customer: `POST /join-requests` `{ messCode, planRevisionId }` and `GET /join-requests/mine`. Owner: `GET /messes/:messId/join-requests` and `POST .../:requestId/approve` or `/reject` (no body). Writes need one `Idempotency-Key`. Lists take `limit` (1-100, default 20) and `before` (last id of the previous page); the owner list also takes `status`. 409: `own_mess`, `plan_not_available`, `meal_slots_overlap`, `join_request_pending`, `request_already_decided`, `request_expired`, `mess_archived`, `mess_not_published`, `idempotency_key_conflict`. Limits per user per 10 minutes: 10 join requests, 30 approve and reject together. No migration. Unit and database tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-joins.js`) must pass on mymess-dev before the commit; it leaves a permanent dev membership and charge for test user B.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
