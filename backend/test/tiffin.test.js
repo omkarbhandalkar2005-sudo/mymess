@@ -14,7 +14,7 @@ const S = '88888888-2222-4333-8444-555555555555';
 const E = '77777777-2222-4333-8444-555555555555';
 const ENTRY = {
   id: E, membershipId: B, subscriptionId: S, serviceDate: '2026-12-27', mealSlot: 'lunch', additional: false,
-  charge: { ledgerEntryId: A, amountPaise: 7000 }, createdAt: '2026-12-27T10:00:00.000Z',
+  charge: { ledgerEntryId: A, amountPaise: 7000 }, cancelledAt: null, createdAt: '2026-12-27T10:00:00.000Z',
 };
 const BODY = { subscriptionId: S, serviceDate: '2026-12-27', mealSlot: 'lunch' };
 const KEY = 'tiffin-key-1';
@@ -77,6 +77,13 @@ test('responses hold only the named fields; an unpriced entry has a null charge'
   row = { entry: dirty, entries: [dirty, { ...ENTRY, charge: null }] };
   assert.deepEqual((await post()).data, ENTRY);
   assert.deepEqual((await list()).data, { tiffinEntries: [ENTRY, { ...ENTRY, charge: null }] });
+});
+
+test('cancelledAt is an ISO string or null, also when an old stored response lacks it', async () => {
+  const { cancelledAt, ...old } = ENTRY;
+  row = { entry: old, entries: [{ ...ENTRY, cancelledAt: '2026-12-27T16:00:00+05:30' }] };
+  assert.equal((await post()).data.cancelledAt, null);
+  assert.equal((await list()).data.tiffinEntries[0].cancelledAt, '2026-12-27T10:30:00.000Z');
 });
 
 test('an amount that is not an exact positive integer is a 500, never rounded', async (t) => {

@@ -1,7 +1,7 @@
 'use strict';
 
 // Real SQL. Skipped unless TEST_DATABASE_URL points to a LOCAL throwaway database that has
-// migrations 001-020 applied and an admin login. It leaves rows behind (audit is append-only).
+// migrations 001-022 applied and an admin login. It leaves rows behind (audit is append-only).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
@@ -228,4 +228,31 @@ test('tenant isolation: strangers, customers and other owners cannot cross', opt
   notFound(await list(app, inA.customer, a.id), 'former member reads');
   assert.deepEqual((await list(app, b.owner, b.id)).data, { tiffinEntries: [] });
   assert.equal(await charges(b), 0);
+});
+
+test('a cancelled entry carries cancelledAt, and a new one for the same meal does not', options, async () => {
+  const app = await harness.startApp(withUserContext);
+  const mess = await newMess();
+  const c = await subscriber(mess);
+  const body = { subscriptionId: c.subscription, serviceDate: await day(1) };
+  const first = (await record(app, mess.owner, mess.id, body)).data;
+  assert.equal(first.cancelledAt, null);
+
+  // No route creates a past booking: insert it, then approve (links the entry) and cancel it.
+  const booking = randomUUID();
+  await pool.query(
+    `INSERT INTO app.bookings (id, mess_id, membership_id, plan_subscription_id, plan_revision_id, service_date, meal_slot_id)
+     SELECT $1, mess_id, membership_id, id, plan_revision_id, $3::date, 2 FROM app.plan_subscriptions WHERE id = $2`,
+    [booking, c.subscription, body.serviceDate]
+  );
+  await withUserContext(mess.owner, async (db) => {
+    await db.query('SELECT app.approve_booking($1, $2, $3)', [mess.id, booking, randomUUID()]);
+    await db.query('SELECT app.cancel_booking($1, $2, $3)', [mess.id, booking, randomUUID()]);
+  });
+  const again = (await record(app, mess.owner, mess.id, body)).data;
+
+  const entries = (await list(app, mess.owner, mess.id)).data.tiffinEntries;
+  const byId = Object.fromEntries(entries.map((e) => [e.id, e.cancelledAt]));
+  assert.match(byId[first.id], /^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  assert.equal(byId[again.id], null);
 });

@@ -63,6 +63,8 @@ const toEntry = (e) => ({
     ledgerEntryId: e.charge.ledgerEntryId,
     amountPaise: toPaise(e.charge.amountPaise),
   },
+  // null for a live entry, and in a stored idempotency response from before 022 (no such field).
+  cancelledAt: e.cancelledAt == null ? null : new Date(e.cancelledAt).toISOString(),
   createdAt: new Date(e.createdAt).toISOString(),
 });
 

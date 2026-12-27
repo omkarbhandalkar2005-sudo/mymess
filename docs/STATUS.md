@@ -1,6 +1,6 @@
 # STATUS — mymess (messs.online)
 
-Last updated: 27 Dec 2026
+Last updated: 28 Dec 2026
 Rules live in `AGENTS.md`. Design lives in `docs/SPEC.md`. This file is progress only.
 
 ## Project
@@ -32,11 +32,11 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
-**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). Booking DB layer (`022_booking.sql`) is written; `022` is **not yet applied** to mymess-dev.
+**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). Booking DB layer (`022_booking.sql`) is pushed (`8d79d2c`); `verify_022` passed on local PostgreSQL 16 with stubs, but applying and verifying `022` on mymess-dev is **not yet recorded**. Booking routes (`backend/modules/bookings/`) and `cancelledAt` on tiffin entries are written and tested locally; their live check (`node scripts/check-bookings.js`) is **pending**.
 
 ## Next
 
-1. Apply `022` to mymess-dev and run `tests/verify_022.sql`. Then the booking routes. Extras (`023`) are not started.
+1. Apply `022` to mymess-dev if not done and run `tests/verify_022.sql`. Then run `node scripts/check-bookings.js`. Extras (`023`) are not started.
 2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
@@ -148,3 +148,4 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - Added ledger_entries.replaces_ledger_entry_id for re-entry after a reversal.
 - Extras catalogue has no price column until the dual-pricing question is decided (before M3).
 - Pending tests: tenant isolation, concurrency, FIFO, refunds (see tests/README.md).
+- 2026-12-28: booking routes: customer `POST /messes/:messId/bookings` and `GET .../bookings/mine`; owner `GET .../bookings`, approve and reject; cancel by the customer before the cut-off or by the owner. Tiffin entries now return `cancelledAt`. Limits per user per 10 minutes (in memory, per instance): 60 requests, 300 approve and reject together, 60 cancels. 157/157 tests passed on local PostgreSQL 16 with stubs. Live check on mymess-dev pending.
