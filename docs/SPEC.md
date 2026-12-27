@@ -141,12 +141,12 @@ This file describes approved design. Migrations 001-008 exist; no application co
 
 ## Booking and reminders
 
-- Booking (`021`, not built): `pending` → `approved` or `rejected`; `approved` → `cancelled`. Cancelling an approved booking reverses its charge, if one exists, in the same transaction.
+- Booking (`022`, not built): `pending` → `approved` or `rejected`; `approved` → `cancelled`. Cancelling an approved booking reverses its charge, if one exists, in the same transaction.
 - Cut-offs (IST): breakfast 21:00 on the previous day, lunch 10:00, dinner 17:00 on the service date. A booking can be made up to 7 days ahead.
 - The owner can record a tiffin directly, without a booking.
-- `021` must define how a cancelled booking's entry is marked, and how the same date and slot can be charged again (`replaces_ledger_entry_id`).
+- `022` must define how a cancelled booking's entry is marked, and how the same date and slot can be charged again (`replaces_ledger_entry_id`).
 
-## Extras (`022`, not built)
+## Extras (`023`, not built)
 
 - Open question 3, decided 27 Dec 2026: V1 has one flat `price_paise` per extra, with or without a tiffin.
 
@@ -168,7 +168,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task

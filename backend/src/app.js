@@ -13,6 +13,7 @@ const { createJoinRoutes } = require('../modules/joins/routes');
 const { createLookupRoutes } = require('../modules/lookup/routes');
 const { createMenuRoutes } = require('../modules/menu/routes');
 const { createTiffinRoutes } = require('../modules/tiffin/routes');
+const { createMemberRoutes } = require('../modules/members/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
@@ -44,6 +45,7 @@ function createApp(env, { withUserContext, smsProvider }) {
   app.use('/messes/:messId/plans', createPlanRoutes({ requireAuth, withUserContext }));
   app.use('/messes/:messId/menu', createMenuRoutes({ requireAuth, withUserContext }));
   app.use('/messes/:messId/tiffin-entries', createTiffinRoutes({ requireAuth, withUserContext }));
+  app.use('/messes/:messId/members', createMemberRoutes({ requireAuth, withUserContext }));
   const joins = createJoinRoutes({ requireAuth, withUserContext });
   app.use('/join-requests', joins.customerRoutes);
   app.use('/messes/:messId/join-requests', joins.ownerRoutes);
