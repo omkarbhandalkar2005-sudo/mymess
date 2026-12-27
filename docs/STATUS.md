@@ -32,11 +32,11 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
-**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). `022_booking.sql` (`8d79d2c`) is live on mymess-dev. Booking routes and `cancelledAt` on tiffin entries are live-checked on mymess-dev (`BOOKINGS CHECK PASSED`) and pushed (`5ef9bad`). Extras DB layer (`023_extras.sql`) is written; `023` is **not yet applied** to mymess-dev.
+**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). `022_booking.sql` (`8d79d2c`) is live on mymess-dev. Booking routes and `cancelledAt` on tiffin entries are live-checked on mymess-dev (`BOOKINGS CHECK PASSED`) and pushed (`5ef9bad`). Extras DB layer (`023_extras.sql`) is applied and verified on mymess-dev (`VERIFY 023 PASSED`, 85 checks) and pushed (`c71cc86`). Listing and reversing extra charges (`024_extra_charge_reads_and_reversals.sql`) is written; `024` is **not yet applied** to mymess-dev.
 
 ## Next
 
-1. Apply `023` to mymess-dev and run `tests/verify_023.sql`. Then the extras routes.
+1. Apply `024` to mymess-dev and run `tests/verify_024.sql`. Then the extras routes (catalogue, charge, list, reverse).
 2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
@@ -143,6 +143,8 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-28: booking routes: customer `POST /messes/:messId/bookings` and `GET .../bookings/mine`; owner `GET .../bookings`, approve and reject; cancel by the customer before the cut-off or by the owner. Tiffin entries now return `cancelledAt`. Limits per user per 10 minutes (in memory, per instance): 60 requests, 300 approve and reject together, 60 cancels. 157/157 tests passed on local PostgreSQL 16 with stubs.
 - 2026-12-28: `node scripts/check-bookings.js` passed on mymess-dev (`BOOKINGS CHECK PASSED`), pushed (`5ef9bad`).
 - 2026-12-28: M3 extras DB layer: `023_extras.sql` and `tests/verify_023.sql` written (flat price, catalogue, `extra_charge` posting; no table grant). verify_023 (85 checks), all earlier verify scripts, three two-session checks and 157/157 tests passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.
+- 2026-12-28: `023` applied to mymess-dev. verify_023 (85 checks) ended with PASSED (rolled back), pushed (`c71cc86`).
+- 2026-12-28: M3 extra charge reads and reversals: `024_extra_charge_reads_and_reversals.sql` and `tests/verify_024.sql` written (`app.list_extra_charges`, `app.reverse_extra_charge`, `MM026`; one index, no table grant). verify_024 (86 checks), all earlier verify scripts, 157/157 tests and two-session checks passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).

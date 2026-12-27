@@ -168,7 +168,18 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - Errors: `MM002` mess archived, `MM014` date not allowed, `MM023` extra inactive or without a price, `MM024` membership not active, `MM025` name already used by an active extra.
 - A later price or name change never alters a charge amount. The name is not stored in the ledger, so a list of old charges would show the current name.
 - `app.membership_extras` is not used in V1.
-- Not built: routes, listing extra charges, and reversing a wrong extra charge (it needs a compensating `charge_reversal`).
+- Not built: routes.
+
+## Extra charge list and reversal (`024`, decided 28 Dec 2026)
+
+- `app.list_extra_charges(mess, membership?, from?, to?, limit, before)`: active owner sees the whole mess or one membership; a customer with an `active` membership sees only their own (naming another membership is `P0002`); anyone else gets `P0002`. Also on an archived mess.
+- `from` and `to` filter the service date. Newest posting first (`created_at`, `id`), pages of 1-100. `before` is a `ledgerEntryId` inside the caller's list, else `22023`.
+- A row: `ledgerEntryId`, `membershipId`, `displayName`, `extraId`, `extraName` (the current catalogue name), `quantity`, `unitPricePaise`, `amountPaise`, `serviceDate`, `note`, `createdAt`, `reversedAt`, `reversalLedgerEntryId`. No phone, email or user id. A reversed charge keeps its amount: clients must not show it as live.
+- `app.reverse_extra_charge(mess, ledgerEntryId, reason, idempotency_key)`: active owner only, always the whole charge. The reason is required (1-200 characters, one line). It is stored on the `charge_reversal`, is not copied into the audit and is not returned by the list.
+- Money allocated to the charge first returns to the payment's credit (`allocation_reversals`). It is not moved to another unpaid charge; the ledger service (M4) has to do that.
+- Allowed in an archived mess and for a member who is no longer `active`: a billing mistake must stay correctable.
+- Any entry that is not an `extra_charge` of this mess is `P0002`. `MM026`: already reversed.
+- A replay of `app.record_extra_charge` returns its original response, also after a reversal. The list shows the current state.
 
 ## Menu (decision A, 27 Dec 2026)
 
@@ -186,7 +197,7 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id. `022` adds `app.bookings`, `app.tiffin_cancellations` and the six booking functions, and changes the `020` entry guard and entry JSON. `023` adds `app.extras.price_paise`, `app.create_extra`, `app.update_extra`, `app.list_extras` and `app.record_extra_charge`.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id. `022` adds `app.bookings`, `app.tiffin_cancellations` and the six booking functions, and changes the `020` entry guard and entry JSON. `023` adds `app.extras.price_paise`, `app.create_extra`, `app.update_extra`, `app.list_extras` and `app.record_extra_charge`. `024` adds `app.list_extra_charges`, `app.reverse_extra_charge` and an index on extra charges (no table grant).
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
