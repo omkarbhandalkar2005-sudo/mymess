@@ -1,7 +1,7 @@
 # SPEC — My Mess V2 (messs.online)
 
 Design reference. Rules are in `AGENTS.md`, progress is in `docs/STATUS.md`.
-This file describes approved design. Migrations 001-008 exist; no application code exists yet.
+This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 
 ## ADR-001: Identity and relationships
 
@@ -132,25 +132,35 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - Monthly-Fixed: an entry is recorded unpriced, with no ledger entry.
 - Per-Tiffin: every entry posts one frozen ledger row in the same transaction: `tiffin_charge` for the first entry of a subscription, date and slot, `additional_tiffin_charge` for further ones.
 - Price: the `per_tiffin_fee_paise` of the subscription's plan revision. V1 has no separate fast, veg or non-veg rate. `plan_subscription_price_versions` is not read yet; the price change flow must change this.
-- Service date (IST): from 7 days ago to today, never in the future, and not before the subscription's start date.
+- Service date (IST): from 7 days ago to today, in the future only through an approved booking (`022`), and not before the subscription's start date.
 - Additional tiffin: Per-Tiffin only, only after the first entry, and only when asked for explicitly (`p_additional`), so a repeated tap cannot charge twice.
 - Posting needs an active subscription and membership, a slot held by that subscription and a mess that is not archived.
 - `app.record_tiffin` (active owner, idempotency key, audit event) and `app.list_tiffin_entries` (active owner: the whole mess; customer with an `active` membership: their own entries only; anyone else gets `P0002`).
 - Errors: `MM014` date not allowed, `MM015` already recorded, `MM016` additional on Monthly-Fixed, `MM017` additional without a first entry, `MM018` subscription not active, `MM019` slot not in the subscription.
-- Not built: correcting or cancelling a recorded entry. It needs a compensating record, never an update or delete.
+- An entry is cancelled only through its booking (`022`). Not built: correcting or cancelling an entry that has no booking. It needs a compensating record, never an update or delete.
 
-## Booking and reminders
+## Booking (`022`, decided 27 Dec 2026)
 
-- Booking (`022`, not built): `pending` → `approved` or `rejected`; `approved` → `cancelled`. Cancelling an approved booking reverses its charge, if one exists, in the same transaction.
-- Cut-offs (IST): breakfast 21:00 on the previous day, lunch 10:00, dinner 17:00 on the service date. A booking can be made up to 7 days ahead.
-- The owner can record a tiffin directly, without a booking.
-- `022` must define how a cancelled booking's entry is marked, and how the same date and slot can be charged again (`replaces_ledger_entry_id`).
+- `app.bookings`; `app_backend` has no grant on it. `pending` → `approved` or `rejected`; `approved` → `cancelled`. A trigger enforces this for every writer. A pending booking cannot be withdrawn by the customer.
+- Cut-offs (IST): breakfast 21:00 on the previous day, lunch 10:00, dinner 17:00 on the service date. Open strictly before the cut-off, at most 7 IST days ahead.
+- One pending or approved booking per membership, date and slot. A rejected or cancelled one does not block a new request.
+- `app.request_booking` (customer, own active subscription). `app.approve_booking` and `app.reject_booking` (active owner). `app.cancel_booking` (customer before the cut-off, active owner at any time). All take an idempotency key.
+- Approval creates the tiffin entry and, for Per-Tiffin, its `tiffin_charge` in the same transaction, also for a future date. If the owner already recorded that tiffin directly, the booking links to it and nothing new is charged.
+- Approval is not limited by the cut-off, but a service date more than 7 days in the past is refused (`MM014`). Reject works on any date.
+- The owner can record a tiffin directly, without a booking. A pending booking does not allow a future-dated direct record.
+- Cancellation updates nothing financial: the entry gets a row in the append-only `app.tiffin_cancellations`, and its charge a `charge_reversal`. Money already allocated to the charge is first returned to the payment's credit (`allocation_reversals`). Entry lists show `cancelledAt`.
+- The next entry of the same subscription, date and slot (booked or recorded directly) carries `replaces_tiffin_entry_id`, and its charge `replaces_ledger_entry_id`. Triggers set both.
+- Cancelling a booking does not cancel additional tiffins recorded for that date and slot.
+- `app.list_mess_bookings` (active owner; of the customer only the display name) and `app.list_my_bookings` (own bookings of one mess, active membership). Latest service date first, id cursor.
+- Errors: `MM014`, `MM015`, `MM018`, `MM019` as in `020`; `MM020` booking window closed; `MM021` date and slot already booked; `MM022` booking not in the required state.
+
+## Reminders
+
+- A reminder log with a unique key (customer, reminder type, period) prevents duplicate sends.
 
 ## Extras (`023`, not built)
 
 - Open question 3, decided 27 Dec 2026: V1 has one flat `price_paise` per extra, with or without a tiffin.
-
-- A reminder log with a unique key (customer, reminder type, period) prevents duplicate sends.
 
 ## Menu (decision A, 27 Dec 2026)
 
@@ -168,7 +178,7 @@ This file describes approved design. Migrations 001-008 exist; no application co
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id.
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id. `022` adds `app.bookings`, `app.tiffin_cancellations` and the six booking functions, and changes the `020` entry guard and entry JSON.
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
