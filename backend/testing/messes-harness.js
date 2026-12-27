@@ -32,8 +32,8 @@ async function createHarness() {
       .sign(privateKey);
 
   // A new app each time, so rate limits never carry over between tests.
-  async function startApp(withUserContext) {
-    const url = await listen(createApp(env, { withUserContext }));
+  async function startApp(withUserContext, envOverrides = {}) {
+    const url = await listen(createApp({ ...env, ...envOverrides }, { withUserContext }));
 
     async function send(path, { sub, bearer, method = 'GET', headers = {}, body } = {}) {
       const auth = bearer || (sub && (await token(sub)));

@@ -32,11 +32,11 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
-**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is written and **not yet applied** to mymess-dev.
+**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are written; `node scripts/check-tiffin.js` must pass on mymess-dev before the commit.
 
 ## Next
 
-1. M3 Task 3: apply `020` to mymess-dev and run `tests/verify_020.sql`. Then tiffin routes and tests; the owner also needs a route that lists members with their subscription ids. Booking (`021`) and extras (`022`) are not started.
+1. The owner needs a route that lists members with their subscription ids: without it no screen can call the tiffin write route. Booking (`021`) and extras (`022`) are not started.
 2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
@@ -134,6 +134,8 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-27: M3 Task 2: menu routes (`backend/modules/menu/`). Owner: `PUT /messes/:messId/menu/:dayOfWeek/:mealSlot` `{ description, dietaryTag }` (no `Idempotency-Key`: a repeat writes nothing). Owner or active customer: `GET /messes/:messId/menu` returns `{ menu: [...] }`. 404 `not_found` (unknown, not your mess, or a customer writing), 409 `mess_archived`. Write limit: 60 per 10 minutes per user (in memory, per instance). No migration. Unit and database tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-menu.js`) must pass on mymess-dev before the commit; it leaves one permanent menu entry in "Live check A".
 - 2026-12-27: M3 Task 2 menu routes: `node scripts/check-menu.js` passed on mymess-dev, pushed (`ac02cd2`).
 - 2026-12-27: M3 Task 3 Part 1: `020_tiffin.sql` and `tests/verify_020.sql` written (`app.tiffin_entries`, `app.record_tiffin`, `app.list_tiffin_entries`; no table grant). verify_020 (55 checks) and all earlier verify scripts passed on local PostgreSQL 16 with stubs, plus two-session checks. NOT yet applied to mymess-dev.
+- 2026-12-27: `020_tiffin.sql` applied to mymess-dev (`9f2c02e`). verify_020 (55 checks) ended with PASSED (rolled back).
+- 2026-12-27: M3 Task 4: tiffin entry routes (`backend/modules/tiffin/`). Owner: `POST /messes/:messId/tiffin-entries` `{ subscriptionId, serviceDate, mealSlot, additional? }` with one `Idempotency-Key`, 201 for a first call and a replay. Owner or active customer (own membership only): `GET /messes/:messId/tiffin-entries`, newest first, with `membershipId`, `from`, `to`, `limit` (1-100, default 20), `before` (last id of the previous page). 404 `not_found`; 409 `idempotency_key_conflict`, `mess_archived`, `service_date_not_allowed`, `tiffin_already_recorded`, `additional_not_allowed`, `first_tiffin_required`, `subscription_not_active`, `meal_slot_not_in_subscription`. Write limit: 300 per 10 minutes per user (in memory, per instance); the global limit of 100 requests a minute per IP still applies. No migration. 131/131 tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-tiffin.js`) must pass on mymess-dev before the commit; after you type RECORD it leaves one permanent unpriced entry per day in "Live check A" and no ledger row.
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
