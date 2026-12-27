@@ -11,6 +11,7 @@ const { createMessRoutes } = require('../modules/messes/routes');
 const { createPlanRoutes } = require('../modules/plans/routes');
 const { createJoinRoutes } = require('../modules/joins/routes');
 const { createLookupRoutes } = require('../modules/lookup/routes');
+const { createMenuRoutes } = require('../modules/menu/routes');
 const { createRequireAuth } = require('../services/auth');
 const { notFound, errorHandler } = require('./errors');
 
@@ -40,6 +41,7 @@ function createApp(env, { withUserContext, smsProvider }) {
   app.use('/messes/lookup', createLookupRoutes({ requireAuth, withUserContext }));
   app.use('/messes', createMessRoutes({ requireAuth, withUserContext }));
   app.use('/messes/:messId/plans', createPlanRoutes({ requireAuth, withUserContext }));
+  app.use('/messes/:messId/menu', createMenuRoutes({ requireAuth, withUserContext }));
   const joins = createJoinRoutes({ requireAuth, withUserContext });
   app.use('/join-requests', joins.customerRoutes);
   app.use('/messes/:messId/join-requests', joins.ownerRoutes);

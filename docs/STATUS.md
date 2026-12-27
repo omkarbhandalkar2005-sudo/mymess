@@ -32,11 +32,11 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
-**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is written and **not yet applied** to mymess-dev.
+**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are written; they are committed only after `node scripts/check-menu.js` passes on mymess-dev.
 
 ## Next
 
-1. M3 Task 1: apply `019` to mymess-dev and run `tests/verify_019.sql`. Then Task 2: menu routes and tests. Open question 3 (extras dual pricing) must be decided for extras.
+1. M3 Task 3: booking and tiffin, not started. Open question 3 (extras dual pricing) must be decided for extras.
 2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
@@ -129,6 +129,8 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - 2026-12-27: M2 Customer Mess Lookup Part 2: `GET /messes/lookup/:code` (`backend/modules/lookup/`). Needs a verified token. 200 `{ id, code, name, plans: [{ id, name, planRevisionId, planType, pricePaise, mealSlots }] }`. 404 `not_found` (unknown, draft or archived), 400 `bad_request`. Limit: 20 per 10 minutes per user, wrong codes included (in memory, per instance). Unit and database tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-lookup.js`, read only) must pass on mymess-dev before the commit.
 - 2026-12-27: M2 closed on dev. `node scripts/check-m2-isolation.js` passed on mymess-dev: A and B each got the same 404 on 16 attempts against the other mess (reads, plan and revision writes, publish, approve, reject, also with the other mess's ids behind their own mess id), and the owner and customer lists showed no cross-tenant rows, phone, email or user id. It published "Live check B" (permanent) and created no membership or charge. B's confirmed email on mymess-dev was set by hand. Fixed the erased `Type APPROVE` prompt in `check-joins.js`. No migration. Next: M3.
 - 2026-12-27: M3 Task 1: `019_menu.sql` and `tests/verify_019.sql` written (weekly menu, `app.set_menu_entry`, `app.list_weekly_menu`; no table grant). verify_019 (41 checks) and all earlier verify scripts passed on local PostgreSQL 16 (UTF8) with stubs, plus a two-session check. NOT yet applied to mymess-dev.
+- 2026-12-27: `019_menu.sql` applied to mymess-dev (`02f78b5`). verify_019 (41 checks) ended with PASSED (rolled back).
+- 2026-12-27: M3 Task 2: menu routes (`backend/modules/menu/`). Owner: `PUT /messes/:messId/menu/:dayOfWeek/:mealSlot` `{ description, dietaryTag }` (no `Idempotency-Key`: a repeat writes nothing). Owner or active customer: `GET /messes/:messId/menu` returns `{ menu: [...] }`. 404 `not_found` (unknown, not your mess, or a customer writing), 409 `mess_archived`. Write limit: 60 per 10 minutes per user (in memory, per instance). No migration. Unit and database tests passed on local PostgreSQL 16 with stubs. The live check (`node scripts/check-menu.js`) must pass on mymess-dev before the commit; it leaves one permanent menu entry in "Live check A".
 
 ## Task 2: SQL migrations (001-008) - applied to mymess-dev
 - 001-008 applied on 2026-12-25; tests/verify_dev.sql passed (11 negative checks and the positive flow).
