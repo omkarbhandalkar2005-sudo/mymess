@@ -168,7 +168,7 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - Errors: `MM002` mess archived, `MM014` date not allowed, `MM023` extra inactive or without a price, `MM024` membership not active, `MM025` name already used by an active extra.
 - A later price or name change never alters a charge amount. The name is not stored in the ledger, so a list of old charges would show the current name.
 - `app.membership_extras` is not used in V1.
-- Not built: routes.
+- Routes for `023` and `024`: `backend/modules/extras/`.
 
 ## Extra charge list and reversal (`024`, decided 28 Dec 2026)
 
