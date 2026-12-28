@@ -123,6 +123,20 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - Payments go through Cashfree direct (M5). Manual recording works without it.
 - The one-charge-per-period and one-base-tiffin-per-slot rules apply to original charges. A replacement is allowed only for a reversed charge.
 
+## Manual payments (`026`)
+
+- `app.payments` has `method` (`cash`, `upi`, `bank`, `other`), `ist_received_date` and an optional `note`. They are NULL on rows made before `026`; `record_manual_payment` always sets method and date.
+- `app.record_manual_payment(mess, membershipId, amountPaise, method, receivedDate, note, idempotency_key)`: active owner only. Amount 1 to 10,000,000 paise (Rs 1,00,000). `receivedDate` is required: an IST date from 90 days ago to today. The note is trimmed (blank means none), at most 200 characters, one line.
+- `app.void_payment(mess, paymentId, reason, idempotency_key)`: active owner only, always the whole payment. The reason is required (1-200 characters, one line). It is stored on `payment_voids`, is not copied into the audit and is not returned. It reverses the payment's allocations, then inserts the void. The freed charges are paid from other credit at commit.
+- Both return `paymentId`, `membershipId`, `amountPaise`, `method`, `receivedDate`, `note`, `createdAt`, `voidedAt`. No allocation or balance figures: allocation runs at commit (`027` reads them).
+- Allowed for a member who is `active`, `left` or `closed` and in an archived mess. A `pending` membership is `P0002`.
+- A replay returns the first response, also after the date has aged past 90 days, and for a record also after a later void.
+- FIFO uses the time the payment was recorded (`created_at`), not the date received.
+- There is no duplicate detection beyond the idempotency key: a wrong second entry is voided.
+- Audit: `payment.recorded` (membership, amount, method, date) and `payment.voided` (membership, amount, reversed allocation amount). Never the note or the reason.
+- SQLSTATEs: `28000` no user; `P0002` unknown id, another tenant or wrong role; `22023` bad input; `MM001` idempotency key reused with another request; `MM014` date received not allowed; `MM027` payment already voided; `MM028` payment has a pending or succeeded refund.
+- `app_backend` can execute the two functions and has no grant on the tables. There are no routes yet.
+
 ## Governance
 
 - `audit_events`: append-only, redacted, `mess_id` is null for platform events.
@@ -199,7 +213,7 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - `008` holds only cross-table triggers and immutability guards.
 - `009` adds the `app_backend` role, its grants and RLS policies. Applied migrations are never edited.
 - M2 prerequisite, before any write grant to `app_backend`: a new migration converts the `008` guard triggers to SECURITY DEFINER with an empty `search_path` and fully qualified names, and runs REVOKE ALL on them FROM PUBLIC, `anon` and `authenticated`. Otherwise RLS can hide rows from a guard. Definer functions bypass RLS, so each query in them must be scoped to the right tenant.
-- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id. `022` adds `app.bookings`, `app.tiffin_cancellations` and the six booking functions, and changes the `020` entry guard and entry JSON. `023` adds `app.extras.price_paise`, `app.create_extra`, `app.update_extra`, `app.list_extras` and `app.record_extra_charge`. `024` adds `app.list_extra_charges`, `app.reverse_extra_charge` and an index on extra charges (no table grant).
+- `010` is that conversion. `011` adds `app.create_mess`. `015` adds `app.request_join`, `app.approve_join_request` and `app.reject_join_request`. `016` adds `app.publish_mess`. `017` adds `app.list_mess_join_requests` and `app.list_my_join_requests` (read only; no grant on `join_requests`). `018` adds `app.lookup_mess` (read only): a signed-in user gets a published mess by code, with each active plan's highest published revision; unknown, draft and archived codes are all `P0002`. `019` adds `app.menu_entries`, `app.set_menu_entry` and `app.list_weekly_menu`. `020` adds `app.tiffin_entries`, `app.record_tiffin` and `app.list_tiffin_entries`. `021` adds `app.list_mess_members` (read only; no new table grant): the active owner sees each member's display name, membership and active subscriptions, never phone, email or user id. `022` adds `app.bookings`, `app.tiffin_cancellations` and the six booking functions, and changes the `020` entry guard and entry JSON. `023` adds `app.extras.price_paise`, `app.create_extra`, `app.update_extra`, `app.list_extras` and `app.record_extra_charge`. `024` adds `app.list_extra_charges`, `app.reverse_extra_charge` and an index on extra charges (no table grant). `025` adds automatic FIFO allocation and `app.payment_voids` (no grant to `app_backend`). `026` adds three columns on `app.payments`, `app.record_manual_payment` and `app.void_payment` (no table grant).
 - Tests live in `tests/`, never in a production migration.
 
 ### Fixes required in the DDL task
