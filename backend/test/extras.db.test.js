@@ -169,10 +169,7 @@ test('reversing a paid charge returns the money to the payment credit, once', op
     "INSERT INTO app.payments (id, mess_id, membership_id, amount_paise, source, recorded_by_user_id) VALUES ($1, $2, $3, 5000, 'manual', $4)",
     [payment, mess.id, c.id, mess.owner]
   );
-  await pool.query(
-    'INSERT INTO app.payment_allocations (mess_id, membership_id, payment_id, ledger_entry_id, amount_paise) VALUES ($1, $2, $3, $4, 2000)',
-    [mess.id, c.id, payment, made.ledgerEntryId]
-  );
+  // 025 allocates the payment to the charge at commit.
   const credit = async () => (await one('SELECT private.payment_credit($1)::int AS c', [payment])).c;
   assert.equal(await credit(), 3000);
 

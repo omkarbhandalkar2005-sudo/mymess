@@ -13,7 +13,7 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 - [x] M0: audit of the old site (`my_mess`), `docs/AUDIT.md` created
 - [x] M1: schema, Supabase Auth, phone OTP through the SMS hook, profiles
 - [x] M2: mess, join, approval (2 test messes with separate data), closed on dev
-- [ ] M3: menu, booking, tiffin (full day flow works)
+- [x] M3: menu, booking, tiffin (full day flow works), closed on dev
 - [ ] M4: ledger, manual payment (tests pass, 2-3 real customers checked)
 - [ ] M5: Cashfree direct (one sandbox payment recorded exactly once)
 - [ ] M6a: push notifications and reminders
@@ -32,11 +32,13 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 
 **M2 (mess, join, approval) is closed (27 Dec 2026, on dev).** Migrations `010`-`018` and the mess, plan, publish, lookup and join routes are applied and live-checked on mymess-dev. Two published test messes ("Live check A" and "Live check B") are isolated from each other (`node scripts/check-m2-isolation.js`). M1 and M2 are not launch-ready: see Pre-launch gates.
 
-**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). `022_booking.sql` (`8d79d2c`) is live on mymess-dev. Booking routes and `cancelledAt` on tiffin entries are live-checked on mymess-dev (`BOOKINGS CHECK PASSED`) and pushed (`5ef9bad`). Extras DB layer (`023_extras.sql`) is applied and verified on mymess-dev (`VERIFY 023 PASSED`, 85 checks) and pushed (`c71cc86`). Listing and reversing extra charges (`024_extra_charge_reads_and_reversals.sql`) is applied and verified on mymess-dev (`VERIFY 024 PASSED`, 86 checks) and pushed (`4aae927`). Extras routes are live-checked on mymess-dev (`EXTRAS CHECK PASSED`) and pushed (`e162a7a`). All M3 migrations (`019`-`024`) and routes are live on mymess-dev. **M3 stays open until `node scripts/check-m3-dayflow.js` passes on mymess-dev.**
+**M3 (menu, booking, tiffin) has started.** Decision A (menu) is made, see `docs/SPEC.md`. `019_menu.sql` is applied and verified on mymess-dev (`02f78b5`). Menu routes (Task 2) are live-checked on mymess-dev and pushed (`ac02cd2`). `020_tiffin.sql` (Task 3) is applied and verified on mymess-dev (`9f2c02e`). Tiffin entry routes (Task 4) are live-checked on mymess-dev and pushed (`681239e`). The owner's member list (Task 5: `021_member_reads.sql` and its route) is applied, verified, live-checked (`MEMBERS CHECK PASSED`) and pushed (`130f87e`). `022_booking.sql` (`8d79d2c`) is live on mymess-dev. Booking routes and `cancelledAt` on tiffin entries are live-checked on mymess-dev (`BOOKINGS CHECK PASSED`) and pushed (`5ef9bad`). Extras DB layer (`023_extras.sql`) is applied and verified on mymess-dev (`VERIFY 023 PASSED`, 85 checks) and pushed (`c71cc86`). Listing and reversing extra charges (`024_extra_charge_reads_and_reversals.sql`) is applied and verified on mymess-dev (`VERIFY 024 PASSED`, 86 checks) and pushed (`4aae927`). Extras routes are live-checked on mymess-dev (`EXTRAS CHECK PASSED`) and pushed (`e162a7a`). All M3 migrations (`019`-`024`) and routes are live on mymess-dev. **M3 is closed on dev** (`node scripts/check-m3-dayflow.js` passed on mymess-dev at `1f7b640`).
+
+**M4 (ledger, balances, manual payments) has started.** Task 1 (`025_money_core.sql`: automatic FIFO allocation and payment voids) is written and passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.
 
 ## Next
 
-1. Run `node scripts/check-m3-dayflow.js` against mymess-dev. It reads only; `M3 DAYFLOW CHECK PASSED` closes M3. Then M4.
+1. Apply `025` to mymess-dev, run `verify_025.sql`, `verify_024.sql` and `verify_dev.sql`. Then `026` (record and void a manual payment: method, IST date received, note).
 2. `app_backend` still has no table write grant except `user_profiles.display_name`; writes go through definer functions, each with its own migration and verify script.
 3. When write grants are added: BEFORE triggers run before the RLS `WITH CHECK`, so the backend must authorize the target mess and user first; a guard error can otherwise reveal facts about another tenant.
 
@@ -45,7 +47,9 @@ Multi-mess platform at messs.online. New repo (`mymess`, public) and a new datab
 Not built yet. None of them is part of the M3 closing check.
 
 - Correct or cancel a tiffin entry that has no booking (a direct record). It needs a compensating record, never an update or delete.
-- M4: ledger and balance routes, manual payment routes, and the ledger service that allocates payments (also credit returned by a reversal).
+- M4 plan: `026` manual payments, `027` balance, dues and history reads, `028` tiffin reversal and monthly billing (IST month, never bill the joining month twice, one charge per subscription and month, ascending membership id), then routes, `services/ledger.js`, tests and `check-ledger.js`.
+- M4 accepted rules (28 Dec 2026): method cash, UPI, bank or other; date received not in the future and at most 90 days back (IST); maximum Rs 1,00,000; left members and archived messes can still settle; advance refunds are a later task; the owner compares 2-3 real customers' figures using test logins and no real phone numbers.
+- Before launch: the database tier must not pause (monthly billing runs inside it).
 - Find a mess by name or QR code (only the exact code works).
 - Revised-offer and owner-override flows (ADR-006): approval is refused after a price increase.
 - Delete a menu entry; date-wise menu overrides are out of scope.
@@ -168,3 +172,5 @@ The problems of the old site are listed in `docs/AUDIT.md` (25 backend findings 
 - Added ledger_entries.replaces_ledger_entry_id for re-entry after a reversal.
 - Extras catalogue has no price column until the dual-pricing question is decided (before M3).
 - Pending tests: tenant isolation, concurrency, FIFO, refunds (see tests/README.md).
+- 2026-12-28: `check-m3-dayflow.js` passed on mymess-dev (`1f7b640`). M3 closed on dev.
+- 2026-12-28: M4 Task 1: `025_money_core.sql` and `tests/verify_025.sql` written (automatic FIFO allocation, `app.payment_voids`; no grant to `app_backend`). `verify_024.sql`, `verify_dev.sql` and one extras database test updated for automatic allocation. All verify scripts, 173/173 backend tests and a two-session check passed on local PostgreSQL 16 with stubs. NOT yet applied to mymess-dev.

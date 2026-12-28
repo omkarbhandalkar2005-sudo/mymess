@@ -89,8 +89,8 @@ BEGIN
     monthly_fee_paise, final_fee_paise)
     VALUES (fin, mess_a, mem, 'owner_final', 300000, 50000);
   SET CONSTRAINTS ALL IMMEDIATE;
-  INSERT INTO app.payment_allocations (mess_id, membership_id, payment_id, ledger_entry_id, amount_paise)
-    VALUES (mess_a, mem, pay, fin, 50000);
+  -- 025: the allocator has moved the returned money to the final fee.
+  IF private.net_allocated_to_charge(fin) <> 50000 THEN RAISE EXCEPTION 'FAIL: final fee not allocated'; END IF;
   SELECT sum(amount_paise) INTO n FROM app.ledger_entries WHERE membership_id = mem;
   IF n <> 50000 THEN RAISE EXCEPTION 'FAIL: net charges = %', n; END IF;
 

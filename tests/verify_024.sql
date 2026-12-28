@@ -1,4 +1,4 @@
--- DEV DATABASE ONLY (mymess-dev). Run the whole file after migration 024.
+-- DEV DATABASE ONLY (mymess-dev). Run the whole file after migration 025.
 -- It ALWAYS ends with an error on purpose so that everything rolls back.
 -- Pass = message "VERIFY 024 PASSED (rolled back)". Anything else = fail.
 -- Two parallel sessions cannot be tested in one block.
@@ -300,10 +300,12 @@ BEGIN
   -- Money and audit, seen as the table owner
   RESET ROLE;
   SET CONSTRAINTS ALL IMMEDIATE;
-  IF private.payment_credit(pay1) <> 2000 OR private.payment_credit(pay2) <> 4500 THEN
+  -- 025: the returned money (6500) has moved on to c's unpaid charges: k2 first, then the tiffin.
+  IF private.payment_credit(pay1) <> 0 OR private.payment_credit(pay2) <> 0 THEN
     RAISE EXCEPTION 'FAIL: credit % %', private.payment_credit(pay1), private.payment_credit(pay2);
   END IF;
-  IF private.net_allocated_to_charge(k1) <> 0 OR private.net_allocated_to_charge(k2) <> 500 THEN
+  IF private.net_allocated_to_charge(k1) <> 0 OR private.net_allocated_to_charge(k2) <> 2000
+     OR private.net_allocated_to_charge(tiffin) <> 5000 THEN
     RAISE EXCEPTION 'FAIL: allocations';
   END IF;
   SELECT count(*), sum(amount_paise) INTO n, total FROM app.allocation_reversals

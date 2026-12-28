@@ -115,9 +115,11 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - Separate tables: `payments`, `payment_allocations`, `allocation_reversals`, `payment_refunds`, `payment_refund_events`.
 - Balance is always derived. It is never stored.
 - Allocation is FIFO within `(mess_id, membership_id)`, oldest unpaid `(created_at, id)` first. Extra money stays as credit.
+- Allocation is automatic (`025`): deferred triggers run `private.allocate_credit` at commit of any transaction that adds a charge or payment, or frees credit (allocation reversal, failed refund). The oldest payment with credit is used first.
+- A wrong payment is cancelled by one append-only `payment_voids` row (whole amount, reason 1-200 characters). Its allocations are reversed first. A voided payment has no credit. A payment with a pending or succeeded refund cannot be voided. Allowed for a member who left and in an archived mess.
 - `payment_refunds`: `(provider, provider_refund_id)` is unique. A pending refund reserves available credit. Accounting statements show only `succeeded` refunds. Money already allocated needs an explicit reversal before it is refunded.
 - `payment_refund_events` are deduplicated by provider event ID.
-- Lock order: `memberships` → `payments` (ascending) → `ledger_entries` (ascending) → allocations and refunds.
+- Lock order: `memberships` → `payments` (ascending) → `ledger_entries` (ascending) → allocations and refunds. A transaction that writes money for several memberships takes them in ascending membership id.
 - Payments go through Cashfree direct (M5). Manual recording works without it.
 - The one-charge-per-period and one-base-tiffin-per-slot rules apply to original charges. A replacement is allowed only for a reversed charge.
 
@@ -176,7 +178,7 @@ This file describes approved design. Progress is tracked in `docs/STATUS.md`.
 - `from` and `to` filter the service date. Newest posting first (`created_at`, `id`), pages of 1-100. `before` is a `ledgerEntryId` inside the caller's list, else `22023`.
 - A row: `ledgerEntryId`, `membershipId`, `displayName`, `extraId`, `extraName` (the current catalogue name), `quantity`, `unitPricePaise`, `amountPaise`, `serviceDate`, `note`, `createdAt`, `reversedAt`, `reversalLedgerEntryId`. No phone, email or user id. A reversed charge keeps its amount: clients must not show it as live.
 - `app.reverse_extra_charge(mess, ledgerEntryId, reason, idempotency_key)`: active owner only, always the whole charge. The reason is required (1-200 characters, one line). It is stored on the `charge_reversal`, is not copied into the audit and is not returned by the list.
-- Money allocated to the charge first returns to the payment's credit (`allocation_reversals`). It is not moved to another unpaid charge; the ledger service (M4) has to do that.
+- Money allocated to the charge first returns to the payment's credit (`allocation_reversals`). Since `025` it then moves to the oldest unpaid charge automatically.
 - Allowed in an archived mess and for a member who is no longer `active`: a billing mistake must stay correctable.
 - Any entry that is not an `extra_charge` of this mess is `P0002`. `MM026`: already reversed.
 - A replay of `app.record_extra_charge` returns its original response, also after a reversal. The list shows the current state.
